@@ -8,7 +8,9 @@
 - Big folders: list view draws only the rows on screen (fixed 32 px rows); keyboard, select-all and type-ahead reach rows that are not drawn. Folder listing cap raised from 20,000 to 50,000 items.
 - Faster listing: one relative-path computation per folder instead of per entry (50k-item folder: 5.2 s to 2.2 s on the server); sorted view memoised per tab with a shared `Intl.Collator` (50k folder opens in about 2.4 s instead of 8 s in headless Chromium).
 - Open in app: double-click, Enter, the inspector or the context menu opens documents and media in their Windows app after a confirmation (once per type per tab, if you tick it). The server refuses every other type, links and online-only files.
-- 11 new tests (58 total, with the big-folder and open-file UI tests); screenshots `docs/images/explorer-storage.png`, `explorer-duplicates.png`.
+- Live spatial view: the explorer's "Spatial view" builds the 3D landscape and reports from the approved locations (scanner and analyzer run in-process, output only in the state folder, protected folders and links skipped) and opens `index.html?live=1`. "Show in explorer" in the 3D view selects that folder or file in the explorer (path handed over in sessionStorage, checked again by the server).
+- ADR-008: keep the in-house three.js graph; 3d-force-graph would add at least 13 packages and need three.js r179+.
+- 14 new tests (61 total); screenshots `docs/images/explorer-storage.png`, `explorer-duplicates.png`.
 
 ## Phase 3: explorer and premium UI
 - Licence: Apache-2.0 (`LICENSE`, `NOTICE`), approved by the owner.

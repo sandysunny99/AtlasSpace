@@ -801,6 +801,39 @@ function insights(tabName = 'storage') {
   });
 }
 
+// ---------- spatial view (app/index.html with live data from this server) ----------
+async function spatialOpen() {
+  let info;
+  try { info = (await api('spatial')).info; } catch (e) { return fail(e); }
+  const build = async close => {
+    close(null);
+    toast('Building the spatial view. Only names, sizes and dates are read; possible duplicates are hashed.', { ms: 4000 });
+    try { const j = await waitJob((await post('spatial', {})).job); if (j?.state !== 'done') throw new Error(j?.message || 'Building stopped.'); location.href = 'index.html?live=1'; }
+    catch (e) { fail(e); }
+  };
+  dialog((d, close) => d.append(h('h2', {}, 'Spatial view'),
+    h('p', {}, info ? `Built ${ago(info.built_at)} from ${info.files.toLocaleString()} files in your locations. Rebuild it to include recent changes.`
+      : 'The 3D landscape, knowledge network and reports for all your locations. Building it reads file names, sizes and dates, and hashes only files that could be duplicates. Nothing is changed.'),
+    h('div', { class: 'row2' }, h('button', { class: 'btn', onclick: () => close(null) }, 'Cancel'),
+      info && h('button', { class: 'btn', onclick: () => build(close) }, icon('refresh'), 'Rebuild'),
+      info ? h('button', { class: 'btn primary', onclick: () => { close(null); location.href = 'index.html?live=1'; } }, 'Open')
+        : h('button', { class: 'btn primary', onclick: () => build(close) }, 'Build'))));
+}
+// "Show in explorer" in the spatial view leaves the absolute path here (same tab, never in the URL).
+async function revealFromSpatial() {
+  let abs = null;
+  try { abs = sessionStorage.getItem('atlasspace.reveal'); sessionStorage.removeItem('atlasspace.reveal'); } catch { /* storage blocked */ }
+  if (!abs) return;
+  try {
+    const { root, path } = await api('locate', { abs });
+    const st = await api('stat', { root, path });
+    if (st.type === 'dir') return go(root, path);
+    await go(root, parentOf(path));
+    const t = T(), i = visible(t).findIndex(e => e.path === path);
+    if (i >= 0) setCursor(i);
+  } catch (e) { toast(`Could not show it here: ${e.message}`, { err: true }); }
+}
+
 // ---------- command palette ----------
 const COMMANDS = () => {
   const t = T(), sel = selected(t);
@@ -812,7 +845,7 @@ const COMMANDS = () => {
     ['Undo last operation', 'undo', undoLast, 'Ctrl Z'], ['Refresh', 'refresh', refresh, 'F5'], ['Measure this folder', 'bars', () => { t.sel.clear(); renderInspector().then(() => measure(t.root, t.path)); }, ''],
     [S.favs.some(f => f.root === t.root && f.path === t.path) ? 'Remove from favorites' : 'Add folder to favorites', 'star', toggleFav, ''],
     ['Show hidden items', 'search', () => { t.hidden = !t.hidden; render(); }, ''], ['Search subfolders…', 'search', () => $('#q').focus(), 'Ctrl F'],
-    ['Open spatial snapshot', 'layers', () => { location.href = 'index.html'; }, ''],
+    ['Open spatial view', 'layers', spatialOpen, ''],
     ...(sel.length ? [['Copy selection to…', 'copy', () => transferDlg('copy', sel), ''], ['Move selection to…', 'move', () => transferDlg('move', sel), '']] : []),
     ...S.roots.map(r => ['Go to ' + r.name, 'drive', () => go(r.id, ''), '']),
     ...S.favs.map(f => ['Go to ★ ' + (f.path ? baseName(f.path) : rootName(f.root)), 'star', () => go(f.root, f.path), '']),
@@ -848,7 +881,7 @@ $('#palette').addEventListener('click', e => { if (e.target.id === 'palette') cl
 // ---------- toolbar wiring ----------
 $('#back').onclick = () => history(-1); $('#fwd').onclick = () => history(1); $('#up').onclick = goUp;
 $('#star').onclick = toggleFav; $('#mkdir').onclick = mkdirDlg; $('#newTab').onclick = () => newTab(T().root, T().path);
-$('#cmdBtn').onclick = openPalette; $('#insBtn').onclick = () => insights(); $('#actBtn').onclick = () => toggleActivity(); $('#actClose').onclick = () => toggleActivity(false);
+$('#spatialBtn').onclick = spatialOpen; $('#cmdBtn').onclick = openPalette; $('#insBtn').onclick = () => insights(); $('#actBtn').onclick = () => toggleActivity(); $('#actClose').onclick = () => toggleActivity(false);
 $('#sideBtn').onclick = toggleSide; $('#inspBtn').onclick = () => $('#app').classList.toggle('noinsp');
 $('#vList').onclick = () => setView('list'); $('#vGrid').onclick = () => setView('grid');
 $('#sort').onchange = e => { T().sort = e.target.value; T().dir = 1; render(); };
@@ -903,5 +936,6 @@ addEventListener('focus', () => { if (S.tabs.length && !T().loading) load(T(), t
     S.tabs.forEach((t, i) => i !== S.active && load(t));
   } else await newTab();
   $('#files').focus();
+  await revealFromSpatial();
   window.__atlasspace = { ready: true };
 })();

@@ -276,6 +276,32 @@ class ExplorerUI(unittest.TestCase):
         os.remove(os.path.join(self.work, "setup.exe"))
         self.assertEqual(self.errors, [])
 
+    def test_spatial_view_live_and_back_to_explorer(self):
+        pg = self.open()
+        pg.click("#spatialBtn")
+        pg.click(".dialog button:text-is('Build')")
+        pg.wait_for_url("**/index.html?live=1", timeout=30000)
+        pg.wait_for_function("() => !document.querySelector('#load')", timeout=30000)
+        pg.evaluate("location.hash = 'explorer'")
+        pg.wait_for_function("() => document.querySelector('#v-explorer')?.innerText.includes('todo.txt')", timeout=10000)
+        self.assertNotIn("bank statement march.pdf", pg.inner_text("#v-explorer"))  # sensitive names stay hidden, as in the scanner
+        pg.evaluate("location.hash = 'atlas'")
+        pg.wait_for_timeout(1500)
+        self.shot(pg, "spatial-live.png")
+        pg.keyboard.press("Control+k")
+        pg.fill("#pq", "Budget 2026")
+        pg.wait_for_selector("#pres >> text=Budget 2026.csv")
+        pg.keyboard.press("Enter")
+        pg.wait_for_selector("#iBody [data-reveal]")
+        pg.click("#iBody [data-reveal]")
+        pg.wait_for_url("**/explorer.html")
+        pg.wait_for_function("() => window.__atlasspace?.ready", timeout=10000)
+        pg.wait_for_selector("#files [title='Budget 2026.csv'][aria-selected=true]")
+        self.assertIn("Documents", self.crumbs(pg))
+        pg.click("#spatialBtn")
+        self.assertIn("Built just now", pg.inner_text(".dialog"))
+        self.assertEqual([e for e in self.errors if "WebGL" not in e and "GPU" not in e], [])
+
     def test_narrow_layout(self):
         pg = self.open(390, 844)
         self.assertFalse(pg.is_visible("#side"))
