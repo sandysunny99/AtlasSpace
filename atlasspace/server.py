@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from atlasspace import fs  # noqa: E402
+from atlasspace import fs, index  # noqa: E402
 
 APP_DIR = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -27,6 +27,7 @@ class App:
     def __init__(self, roots, state_dir, port):
         self.policy = fs.Policy(roots)
         self.store = fs.Store(state_dir)
+        self.index = index.Index(state_dir, self.policy)
         self.port = port
         self.launch = secrets.token_urlsafe(24)
         self.session = secrets.token_urlsafe(32)
@@ -236,7 +237,58 @@ class Handler(BaseHTTPRequestHandler):
                         "undone": r["undone"], "undoable": r["op"] in ("move", "rename", "copy", "mkdir") and not r["undone"]})
         return {"journal": out}
 
+    def get_index(self, q):
+        return {"info": self.app.index.info(q.get("root", "0"))}
+
+    def _indexed(self, q):
+        root = q.get("root", "0")
+        p = self.path_of(q)  # validates the folder
+        if not self.app.index.info(root):
+            raise fs.FsError(409, "This location has not been indexed yet.")
+        return root, self.app.policy.rel(root, p)
+
+    def get_storage(self, q):
+        root, rel = self._indexed(q)
+        return {"info": self.app.index.info(root), **self.app.index.storage(root, rel)}
+
+    def get_duplicates(self, q):
+        root, rel = self._indexed(q)
+        return {"info": self.app.index.info(root), **self.app.index.duplicates(root, rel)}
+
     # ---------- POST ----------
+    def post_index(self, d):
+        root = d.get("root", "0")
+        name = self.app.policy.root(root)["name"]
+        return {"job": self.app.store.run("index", f"Index {name}", lambda j: self.app.index.build(root, j)).id}
+
+    def post_dedupe(self, d):
+        """Recycle chosen copies of one duplicate group. The kept copy and every chosen copy are re-hashed first."""
+        if d.get("confirm") is not True:
+            raise fs.FsError(428, "Confirm sending duplicates to the Recycle Bin.")
+        if not fs.TRASH_SUPPORTED:
+            raise fs.FsError(501, "The Recycle Bin is only supported on Windows.")
+        root, sha, keep = d.get("root", "0"), d.get("sha"), d.get("keep")
+        items = d.get("items")
+        if not isinstance(sha, str) or not isinstance(keep, str) or not isinstance(items, list) or not items:
+            raise fs.FsError(400, "Choose a copy to keep and the copies to recycle.")
+        if keep in items:
+            raise fs.FsError(400, "The copy you keep cannot also be recycled.")
+        group = {i["path"] for g in self.app.index.duplicates(root, "", limit=10**9)["groups"] if g["sha"] == sha for i in g["items"]}
+        if keep not in group or not set(items) <= group:
+            raise fs.FsError(409, "Those files are not in this duplicate group; re-index first.")
+        keep_p = self.app.policy.resolve(root, keep)
+        paths = [self.app.policy.resolve(root, p) for p in items]
+        for p in [keep_p, *paths]:
+            fs.check_source(p)
+
+        def work(job):
+            job.current = "checking contents"
+            index.verify_same([keep_p, *paths], sha)  # never recycle unless the kept copy is still identical
+            fs.do_trash(paths, job)
+            self.app.index.forget(root, [self.app.policy.rel(root, i["from"]) for i in job.done])
+        label = f"Recycle {len(paths)} duplicate{'s' * (len(paths) != 1)}"
+        return {"job": self.app.store.run("trash", label, work, journal_op="trash").id}
+
     def post_plan(self, d):
         dest = self.app.policy.resolve(d.get("dest_root", d.get("root", "0")), d.get("dest", ""))
         return fs.plan(self.paths_of(d), dest, d.get("op"))
