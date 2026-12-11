@@ -22,6 +22,7 @@ Years of Downloads, Desktop and cloud-synced folders turn into a pile nobody wan
 |---|---|---|
 | Explorer: tabs, tree, list and grid, breadcrumbs, sorting, filters, multi-select, favorites, recent, command palette, context menus, shortcuts, drag and drop, resizable panels | Verified on synthetic folders | `tests/test_explorer_ui.py` (headless Chromium) |
 | Copy, move, rename, new folder, Recycle Bin (confirmation), never overwrites (Skip or Keep both), progress, cancel, undo | Verified | `tests/test_server.py` |
+| Storage and duplicates: index per location, space by folder and kind, largest and oldest files, duplicate groups, re-checked removal to the Recycle Bin | Verified on synthetic folders | `tests/test_index.py`, `test_explorer_ui.py` |
 | Local server security: loopback only, session cookie, Host check, Origin and CSRF checks, approved folders only, links and junctions never followed, traversal refused | Verified | `tests/test_server.py` Security |
 | Read-only metadata scan (no file contents, symlinks and junctions not followed, OneDrive cloud-only files not downloaded) | Verified | `tests/test_pipeline.py` checks every file's bytes and mtime are unchanged |
 | Exact duplicate detection (SHA-256 of same-size candidates) | Verified | test 3 |

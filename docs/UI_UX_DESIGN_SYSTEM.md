@@ -47,6 +47,7 @@ Below 860 px wide the sidebar becomes an overlay and the inspector hides (Ctrl+I
 | Ctrl+C, Ctrl+X, Ctrl+V | Copy, cut, paste (never overwrites; asks Skip or Keep both) |
 | Ctrl+Z | Undo the last move, rename, copy or new folder |
 | Ctrl+K | Command palette |
+| Ctrl+Shift+S / Ctrl+Shift+D | Storage / duplicates panel |
 | Ctrl+F | Filter; Enter searches subfolders |
 | Ctrl+T, Ctrl+W, Ctrl+Tab | New, close, next tab |
 | Ctrl+1 / Ctrl+2 | List / grid |

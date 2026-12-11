@@ -14,6 +14,12 @@
 - Links and junctions are shown but never followed; they cannot be renamed, moved or recycled from AtlasSpace.
 - Not tested with screen readers, in Firefox or Safari, on macOS or Linux, with network drives or with paths over 260 characters.
 
+## Storage and duplicates (Phase 4)
+- The index is built on request (Re-index); it does not watch for changes. Results say when they were indexed.
+- Exact duplicates only. Empty files, online-only files and files with sensitive names are never compared.
+- Duplicates are found within one location, not across locations.
+- The panel shows the 200 groups that free the most space.
+
 ## Scanner and snapshot view
 - Classification uses file and folder names only; accuracy has not been measured.
 - Exact duplicates only (SHA-256); no similar images or documents.

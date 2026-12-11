@@ -1,6 +1,13 @@
 # Changelog
 
-## Unreleased — Phase 3: explorer and premium UI
+## Unreleased — Phase 4 (part 1): storage and duplicates
+- `atlasspace/index.py`: SQLite index (stdlib) per approved location; re-indexing keeps hashes of unchanged files (same size and mtime).
+- Duplicates found in three stages: same size, same SHA-256 of the first 64 KiB, then same full SHA-256. Empty, online-only and sensitive-named files are never opened (closes the rest of AS-15).
+- Insights panel (Ctrl+Shift+S, Ctrl+Shift+D, or the bars button): storage by subfolder and by kind, largest and oldest files; duplicate groups with a chosen copy to keep.
+- Dedupe re-hashes the kept copy and every copy to remove just before recycling; if anything changed, nothing is recycled. Two-step confirmation in the UI; `confirm` required by the API.
+- 6 new tests (52 total); screenshots `docs/images/explorer-storage.png`, `explorer-duplicates.png`.
+
+## Phase 3: explorer and premium UI
 - Licence: Apache-2.0 (`LICENSE`, `NOTICE`), approved by the owner.
 - `atlasspace/server.py`: local server on 127.0.0.1 with launch-link session, Host, Origin and CSRF checks, strict CSP, JSON API.
 - `atlasspace/fs.py`: approved roots, link/junction and traversal refusal, protected folders, chunked copy with progress and cancel, checked rename and move, Recycle Bin (Windows), Skip/Keep both conflicts, journal with undo, favorites.
