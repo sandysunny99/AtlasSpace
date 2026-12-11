@@ -1,29 +1,38 @@
 # Development roadmap
 
-Phases follow the owner's brief (Dec 11). Phase 0 and 1 are done on branch `claude/atlasspace-v2-spatial-intelligence`. **Phase 2 waits for the owner's OK.**
+Revised with the owner on 2026-12-11. Principle: stabilise the explorer first, add intelligence second, migrate to a desktop app third.
 
-## Phase 2 — Core stabilization (proposed next)
-Small, test-first changes to the existing Python + single-file app. No framework migration.
-
-| # | Task | Finding | Acceptance test |
-|---|---|---|---|
-| 1 | Mover resolves real paths and refuses link/junction destinations | AS-06 | New junction test fails today, passes after |
-| 2 | `undo_moves.py` from the log, with the same safety checks | AS-07 | Move then undo restores path and SHA-256 |
-| 3 | Staged duplicate hashing (size+ext, 64 KiB partial, then full) | AS-15 | Same duplicate groups as today on the test tree; 10k benchmark re-run and reported |
-| 4 | Vendor three.js r170 + CSP | AS-04, AS-05 | App works with network off; no CSP errors |
-| 5 | Hostile file-name fixture | AS-12 | `<img onerror>` name renders as text in every view |
-| 6 | `argparse`, `with` blocks, rename `batch2_manifest` | AS-08–10 | Tests run with `-W error` |
-| 7 | GitHub Actions: tests, ruff, gitleaks | AS-13 | CI green on the PR |
-| 8 | 100k-file benchmark | – | Numbers added to PERFORMANCE_BENCHMARKS |
-
-Estimate: about one working session. Every change goes through a pull request.
-
-## Later phases (outline)
-| Phase | Goal | Key decision before starting |
+| Phase | Goal | Status |
 |---|---|---|
-| 3 UI and explorer | Design tokens, React split, full 2D explorer, desktop shell | ADR-001 (Tauri vs keep browser + Python) |
-| 4 Spatial | LOD, lazy loading, file-age terrain, 100k interactive | Galaxy mode yes/no |
-| 5 AI | Full-text (FTS5), local embeddings, explainable search | Which local model, if any |
-| 6 Agents | Typed state machine, policy engine, approvals | – |
-| 7 Security and performance | Regression suite, real-disk edge cases | – |
-| 8 Beta | Windows installer, signing plan, release | Licence chosen |
+| 0–1 | Baseline, audit, research, plan | Done (PR 1) |
+| 2 | Core stabilisation: mover junction fix, undo, hashing speed, CSP, CI | Done (PR 2) |
+| 3 | **Full explorer and premium UI** on the Python backend, real file system, charcoal-orange design | Done on branch `claude/atlasspace-v2-spatial-intelligence`, awaiting review |
+| 4 | Storage and spatial intelligence | Next |
+| 5 | Local AI intelligence | Planned |
+| 6 | Agentic AtlasSpace | Planned |
+| 7 | Desktop migration (Tauri + Python sidecar, ADR-007) | Planned |
+| 8 | Security and beta release | Planned |
+
+## Phase 4 — Storage and spatial intelligence (proposed)
+| # | Task | Acceptance |
+|---|---|---|
+| 1 | SQLite index (stdlib `sqlite3`) fed by the scanner, incremental by mtime | Re-scan of an unchanged 100k tree is much faster than a full scan (measured) |
+| 2 | Storage view in the explorer: treemap of the current folder, largest files, old files | Numbers match `dir_size` on test trees |
+| 3 | Duplicates in the explorer: groups, keep-one suggestions, recycle with confirmation | Never recycles the last copy (test) |
+| 4 | Partial hashing (first 64 KiB) before full hashes (AS-15 remainder) | Same groups as today; benchmark |
+| 5 | Spatial view reads live index instead of a copied `data.json`; selecting in 3D selects in the explorer | Round-trip test |
+| 6 | Relationship graph prototype; evaluate 3d-force-graph (MIT) against the current three.js code before adding it | Written comparison, no dependency unless it wins |
+| 7 | Virtual scrolling for folders over 2,000 items; file-system watching for open folders | 50k-item folder stays responsive (measured) |
+| 8 | Open-with hand-off to Windows, designed so no file is ever executed by AtlasSpace itself | Threat model entry and tests |
+
+## Later phases
+| Phase | Key items | Decisions before starting |
+|---|---|---|
+| 5 AI | FTS5 content search, local embeddings, sqlite-vec, classification and tagging proposals, summaries, OCR | Model choice and licences; resource limits |
+| 6 Agents | Atlas Supervisor coordinating specialist services; proposals only, through `fs.plan` and user approval | Framework or plain Python |
+| 7 Desktop | Tauri shell, Python sidecar, IPC instead of the HTTP port, code signing | Sidecar packaging (PyInstaller or embeddable Python) |
+| 8 Beta | Regression and performance suite on real-size trees, installer, SBOM per release | Release channel |
+
+## Experiments (not scheduled)
+- **Galaxy mode** (deferred, not removed): drives as clusters, folders as systems. Build only if a prototype beats the landscape and graph views in a usability check.
+- Directory clusters, semantic connections, spatial workspaces.

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Phase 3: explorer and premium UI
+- Licence: Apache-2.0 (`LICENSE`, `NOTICE`), approved by the owner.
+- `atlasspace/server.py`: local server on 127.0.0.1 with launch-link session, Host, Origin and CSRF checks, strict CSP, JSON API.
+- `atlasspace/fs.py`: approved roots, link/junction and traversal refusal, protected folders, chunked copy with progress and cancel, checked rename and move, Recycle Bin (Windows), Skip/Keep both conflicts, journal with undo, favorites.
+- `app/explorer.*`: tabs, folder tree, list and grid, breadcrumbs, sorting and filters, multi-select, inspector with previews and folder size, command palette, context menus, keyboard shortcuts, drag and drop, resizable panels, activity panel, narrow-screen layout, reduced motion.
+- Sensitive-name rule no longer flags ordinary names such as README or syntax (AS-16).
+- 32 new tests (46 total); screenshots in `docs/images/explorer-*.png`.
+- Docs: ARCHITECTURE (with desktop ADR-007), UI_UX_DESIGN_SYSTEM, licence review, roadmap, test report, known limitations.
+
 ## Unreleased — Phase 2 stabilization (branch `claude/atlasspace-v2-spatial-intelligence`)
 - Mover resolves links and junctions before the authorized-root check (AS-06), and `--undo` reverses logged moves (AS-07).
 - Duplicate hashing runs on 8 threads: 10k-file analyze 163 s → 10 s (AS-15).
