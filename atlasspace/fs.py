@@ -447,6 +447,46 @@ def do_trash(items, job):
         job.items_done += 1
 
 
+# ---------------- open in the default Windows app ----------------
+# Only passive document and media types. Never programs, scripts, shortcuts, installers, archives, web pages
+# (they can run script), macro-capable or legacy Office formats. Windows picks the app by extension, so a
+# program renamed to .pdf still opens in the PDF viewer, not as a program.
+OPEN_EXTS = set("pdf txt md csv log rtf docx xlsx pptx odt ods odp epub png jpg jpeg gif webp bmp tif tiff heic "
+                "mp3 wav flac m4a aac ogg wma mp4 mkv mov avi wmv webm m4v".split())
+LAUNCH = getattr(os, "startfile", None)  # tests replace this; never a shell command
+
+
+def opener(path):
+    """Why a file can or cannot be opened, and which app Windows would use."""
+    st = check_source(path)
+    ext = os.path.splitext(path)[1].lower().lstrip(".")
+    if stat.S_ISDIR(st.st_mode):
+        return {"allowed": False, "reason": "Folders open inside AtlasSpace."}
+    if ext not in OPEN_EXTS:
+        return {"allowed": False, "reason": f"AtlasSpace does not open .{ext or '(no extension)'} files, so it never starts programs, scripts or macros."}
+    if is_cloud_only(st):
+        return {"allowed": False, "reason": "Online-only file: opening it would download it, so AtlasSpace leaves it alone."}
+    if LAUNCH is None:
+        return {"allowed": False, "reason": "Opening files in their app is only supported on Windows."}
+    return {"allowed": True, "app": app_name(ext)}
+
+
+def app_name(ext):
+    if os.name != "nt":
+        return ""
+    buf, n = ctypes.create_unicode_buffer(260), ctypes.c_ulong(260)
+    # AssocQueryStringW(ASSOCF_NONE, ASSOCSTR_FRIENDLYAPPNAME, ".ext", NULL, out, &len): read-only registry lookup
+    ok = ctypes.windll.shlwapi.AssocQueryStringW(0, 4, "." + ext, None, buf, ctypes.byref(n)) == 0
+    return buf.value if ok else ""
+
+
+def open_file(path):
+    info = opener(path)
+    if not info["allowed"]:
+        raise FsError(415, info["reason"])
+    LAUNCH(path)  # os.startfile: ShellExecute "open" with the file as the only argument
+
+
 # ---------------- jobs, journal, state ----------------
 
 class Job:

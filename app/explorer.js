@@ -332,6 +332,7 @@ function actionsFor(items) {
   const one = items.length === 1 ? items[0] : null, links = items.some(e => e.type === 'link');
   return h('div', { class: 'actions' },
     one?.type === 'dir' && h('button', { class: 'btn primary', onclick: () => go(one.root, one.path) }, 'Open'),
+    one?.type === 'file' && !one.cloud && h('button', { class: 'btn primary', onclick: () => openFile(one) }, 'Open'),
     one && !links && h('button', { class: 'btn', onclick: () => renameDlg(one) }, icon('edit'), 'Rename'),
     !links && h('button', { class: 'btn', onclick: () => transferDlg('copy', items) }, icon('copy'), 'Copy to…'),
     !links && h('button', { class: 'btn', onclick: () => transferDlg('move', items) }, icon('move'), 'Move to…'),
@@ -542,7 +543,28 @@ function paintSel() {
 function openEntry(e) {
   if (e.type === 'dir') go(e.root, e.path);
   else if (e.type === 'link') toast('Links and junctions are not followed.', { ms: 3000 });
-  else { T().sel = new Set([e.path]); renderInspector(); if (document.body.clientWidth > 860) $('#app').classList.remove('noinsp'); }
+  else openFile(e);
+}
+// Hand a document or media file to its Windows app. The server allows only passive types; the first open of each type asks first.
+async function openFile(e) {
+  let info;
+  try { info = await api('opener', { root: e.root, path: e.path }); } catch (x) { return fail(x); }
+  if (!info.allowed) { T().sel = new Set([e.path]); renderInspector(); return toast(info.reason, { ms: 5000 }); }
+  const ext = (e.ext || '').toLowerCase(), app = info.app || 'its default Windows app';
+  const trusted = JSON.parse(sessionStorage.getItem('atlasspace.openok') || '[]');
+  if (!trusted.includes(ext)) {
+    const ok = await dialog((d, close) => {
+      const again = h('input', { type: 'checkbox', id: 'openagain' });
+      d.append(h('h2', {}, `Open “${e.name}”?`),
+        h('p', {}, `It opens in ${app}. AtlasSpace opens only documents, pictures, audio and video, never programs, scripts or macro files.`),
+        h('label', { class: 'chk' }, again, `Don't ask again for .${ext} files until I close this tab`),
+        h('div', { class: 'row2' }, h('button', { class: 'btn', onclick: () => close(null) }, 'Cancel'),
+          h('button', { class: 'btn primary', onclick: () => close({ again: again.checked }) }, 'Open')));
+    });
+    if (!ok) return;
+    if (ok.again) sessionStorage.setItem('atlasspace.openok', JSON.stringify([...trusted, ext]));
+  }
+  try { await post('open', { root: e.root, path: e.path, confirm: true }); toast(`Opened ${e.name} in ${app}.`, { ms: 3000 }); } catch (x) { fail(x); }
 }
 function gridCols() { const g = $('#files .grid'); return g ? getComputedStyle(g).gridTemplateColumns.split(' ').length : 1; }
 
@@ -621,6 +643,7 @@ function showMenu(x, y, onItem) {
   const item = (ic, label, fn, { kbd, danger, disabled } = {}) => h('button', { role: 'menuitem', class: danger ? 'danger' : '', disabled, onclick: () => { hideMenu(); fn(); } }, icon(ic), label, kbd && h('kbd', {}, kbd));
   const entries = onItem && sel.length ? [
     one?.type === 'dir' && item('folder', 'Open', () => go(one.root, one.path), { kbd: 'Enter' }),
+    one?.type === 'file' && !one.cloud && item('file', 'Open in its app', () => openFile(one), { kbd: 'Enter' }),
     one?.type === 'dir' && item('plus', 'Open in new tab', () => newTab(one.root, one.path)),
     !links && item('copy', 'Copy', () => clip('copy'), { kbd: 'Ctrl C' }),
     !links && item('cut', 'Cut', () => clip('move'), { kbd: 'Ctrl X' }),

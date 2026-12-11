@@ -238,6 +238,9 @@ class Handler(BaseHTTPRequestHandler):
                         "undone": r["undone"], "undoable": r["op"] in ("move", "rename", "copy", "mkdir") and not r["undone"]})
         return {"journal": out}
 
+    def get_opener(self, q):
+        return fs.opener(self.path_of(q))
+
     def get_index(self, q):
         return {"info": self.app.index.info(q.get("root", "0"))}
 
@@ -328,6 +331,12 @@ class Handler(BaseHTTPRequestHandler):
             raise fs.FsError(403, "A location itself cannot be deleted.")
         label = f"Recycle {len(items)} item{'s' * (len(items) != 1)}"
         return {"job": self.app.store.run("trash", label, lambda j: fs.do_trash(items, j), journal_op="trash").id}
+
+    def post_open(self, d):
+        if d.get("confirm") is not True:
+            raise fs.FsError(428, "Confirm opening the file in its app.")
+        fs.open_file(self.path_of(d))
+        return {"ok": True}
 
     def post_rename(self, d):
         src = self.path_of(d)
