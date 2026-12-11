@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from atlasspace import fs, index  # noqa: E402
+from atlasspace import fs, index, spatial  # noqa: E402
 
 APP_DIR = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app"))
 STATIC_TYPES = {".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
@@ -28,6 +28,7 @@ class App:
         self.policy = fs.Policy(roots)
         self.store = fs.Store(state_dir)
         self.index = index.Index(state_dir, self.policy)
+        self.state_dir = state_dir
         self.port = port
         self.launch = secrets.token_urlsafe(24)
         self.session = secrets.token_urlsafe(32)
@@ -238,6 +239,21 @@ class Handler(BaseHTTPRequestHandler):
                         "undone": r["undone"], "undoable": r["op"] in ("move", "rename", "copy", "mkdir") and not r["undone"]})
         return {"journal": out}
 
+    def get_spatial(self, q):
+        return {"info": spatial.info(self.app.state_dir)}
+
+    def get_spatialdata(self, q):
+        p = os.path.join(spatial.out_dir(self.app.state_dir), "universe_data.json")
+        if not os.path.isfile(p):
+            raise fs.FsError(409, "The spatial view has not been built yet. Open it from the explorer to build it.")
+        with open(p, "rb") as f:
+            self.send(200, f.read(), "application/json")
+
+    def get_locate(self, q):
+        """An absolute path shown in the spatial view -> (location, relative path), with every explorer check."""
+        root, rel = self.app.policy.locate(q.get("abs", ""))
+        return {"root": root, "path": rel}
+
     def get_opener(self, q):
         return fs.opener(self.path_of(q))
 
@@ -264,6 +280,9 @@ class Handler(BaseHTTPRequestHandler):
         root = d.get("root", "0")
         name = self.app.policy.root(root)["name"]
         return {"job": self.app.store.run("index", f"Index {name}", lambda j: self.app.index.build(root, j)).id}
+
+    def post_spatial(self, d):
+        return {"job": self.app.store.run("spatial", "Build spatial view", lambda j: spatial.build(self.app.policy, self.app.state_dir, j)).id}
 
     def post_dedupe(self, d):
         """Recycle chosen copies of one duplicate group. The kept copy and every chosen copy are re-hashed first."""

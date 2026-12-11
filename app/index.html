@@ -254,7 +254,9 @@ const motionOn=()=>!reduceOS&&SET.motion;
 const applyMotion=()=>document.documentElement.classList.toggle('nomotion',!SET.motion);applyMotion();
 
 /* ---------- load ---------- */
-(async()=>{try{const r=await fetch('data.json');if(!r.ok)throw new Error('HTTP '+r.status);const rd=r.body.getReader(),parts=[];let got=0;
+// ?live=1 when opened from the AtlasSpace explorer: data comes from its local server, and items can be shown there.
+const LIVE=new URLSearchParams(location.search).has('live');
+(async()=>{try{const r=await fetch(LIVE?'/api/spatialdata':'data.json');if(!r.ok)throw new Error('HTTP '+r.status);const rd=r.body.getReader(),parts=[];let got=0;
  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#load').textContent='Loading the file index… '+B(got)}
  D=JSON.parse(await new Blob(parts).text());init()}catch(e){$('#load').textContent='Could not load the index: '+e.message}})();
 
@@ -273,7 +275,7 @@ function init(){
  const RS=new Set(D.roots);D.areas.forEach((a,i)=>{AIDX.set(a,i);a._par=new Set(a.folders.map(parentPath).filter(p=>!RS.has(p)))});
  REL=D.areas.map(a=>D.areas.map(b=>a===b?a.folders.length:[...a._par].filter(p=>b._par.has(p)).length));
  PROJ=D.areas.filter(a=>/Projects|Case studies/.test(a.sub)).flatMap(a=>a.folders.map(p=>PIDX[p]).filter(i=>i!=null));
- $('#snap').innerHTML=`<i></i>Snapshot · ${esc(D.scannedAtText.replace(/ [A-Z][a-z]+ [A-Z][a-z]+ Time$/,''))} · not live`;$('#snap').title='Scanned '+D.scannedAtText+'. This page is not connected to the laptop.';
+ $('#snap').innerHTML=`<i></i>Snapshot · ${esc(D.scannedAtText.replace(/ [A-Z][a-z]+ [A-Z][a-z]+ Time$/,''))} · ${LIVE?'from explorer':'not live'}`;$('#snap').title='Scanned '+D.scannedAtText+(LIVE?'. Built by the AtlasSpace explorer; rebuild it there to refresh.':'. This page is not connected to the laptop.');
  $('#navModes').innerHTML=NAVG.map(([g,ks])=>`<div><div class="grp">${g}</div>${ks.map(k=>`<a data-mode="${k}" href="#${k}">${icon(k)}<span class="lbl">${ML[k]}</span></a>`).join('')}${g==='System'?`<a data-act="settings" href="#settings">${icon('settings')}<span class="lbl">Settings</span></a>`:''}</div>`).join('');
  $('#views').innerHTML=MODES.map(([k,l])=>`<section class="view" id="v-${k}" aria-label="${l}"></section>`).join('');
  bind();setView('cur',true);
@@ -734,17 +736,17 @@ function showInfo(n){
   <dl><dt>Type</dt><dd>${esc(o.t)} · .${esc(o.e||'none')}</dd><dt>Size</dt><dd class="num">${B(o.s)}</dd><dt>Original path</dt><dd class="path">${esc(full)}</dd>
   <dt>Created</dt><dd class="num">${day(o.ct)}</dd><dt>Modified</dt><dd class="num">${day(o.mt)}</dd><dt>Category</dt><dd>${esc(o.a)} › ${esc(o.sub)}</dd><dt>Evidence</dt><dd>${esc(o.why)}</dd><dt>Confidence</dt><dd>${esc(o.cf)}</dd>
   <dt>Recommendation</dt><dd>${o.dest?'Move to <span class="path">'+esc(o.dest)+'</span>':o.st==='loose'?esc(o.dw||'Leave as is'):'Stays where it is'}</dd><dt>ID</dt><dd class="path">${esc(o.id)}</dd></dl>
-  <div class="acts"><button data-copy="${esc(full)}">Copy path</button><button data-folder="${o.f}">Show its folder</button><button data-bm="${esc(o.id)}" aria-pressed="${BM().has(o.id)}">${BM().has(o.id)?'★ Bookmarked':'☆ Bookmark'}</button>
+  <div class="acts"><button data-copy="${esc(full)}">Copy path</button><button data-folder="${o.f}">Show its folder</button>${LIVE?`<button data-reveal="${esc(full)}">Show in explorer</button>`:''}<button data-bm="${esc(o.id)}" aria-pressed="${BM().has(o.id)}">${BM().has(o.id)?'★ Bookmarked':'☆ Bookmark'}</button>
    <select data-addone="${esc(o.id)}" aria-label="Add this file to a collection"><option value="">Add to collection…</option>${Object.keys(CUST()).map(c=>`<option>${esc(c)}</option>`).join('')}<option value="__new">New collection…</option></select></div>
   <dl><dt>Collections</dt><dd>${esc(collections().flatMap(g=>g[1]).filter(c=>c[1].includes(o)).map(c=>c[0]).join(', ')||'None')}</dd></dl>
-  <p class="note">This page can't open files. Copy the path and paste it into File Explorer.</p>
+  <p class="note">${LIVE?'Show in explorer selects it there, where you can open, copy or move it.':"This page can't open files. Copy the path and paste it into File Explorer."}</p>
   ${rel.length?'<h3>Same content elsewhere</h3><ul class="list">'+rel.map(x=>`<li data-file="${esc(x.id)}"><span>${esc(x.n)}</span><span class="path">${esc(short(D.folders[x.f].path))}</span></li>`).join('')+'</ul>':''}`;return}
  if(n.fi!=null){const f=D.folders[n.fi],cats=Object.entries(f.cats).sort((a,b)=>b[1]-a[1]).slice(0,6),tot=f.c||1,topics=D.splitTopics.filter(t=>t.folders.includes(f.path)),sub=(KIDS[n.fi]||[]).length,shown=(FILES[n.fi]||[]).length;
   I.innerHTML=`<div class="eyebrow">${f.d===0?'Location':'Folder'}</div><div style="margin-top:6px">${f.pr?`<span class="tag">${tagSvg('#81AC96')}Protected: already organized</span>`:''}${f.g?`<span class="tag">${tagSvg('#D5B477')}Generic folder name</span>`:''}${f.c===0?`<span class="tag">${tagSvg('#D5B477')}Empty</span>`:''}${f.dev?'<span class="tag">Software dependency folder</span>':''}${n.kind==='ref'?`<span class="tag">${tagSvg('#81AC96')}Virtual reference, folder stays put</span>`:''}${DEC()[f.path]?`<span class="tag">Review: ${esc(DEC()[f.path])}</span>`:''}</div>
   <dl><dt>Location</dt><dd class="path">${esc(f.path)}</dd><dt>Size</dt><dd class="num">${B(f.s)}</dd><dt>Files</dt><dd class="num">${N(f.c)}${f.cl?' · '+N(f.cl)+' cloud-only':''}</dd><dt>Subfolders</dt><dd class="num">${N(sub)} indexed</dd>
   <dt>Current</dt><dd>${f.a?esc(f.a+' › '+f.sub):'Mostly '+esc(domCat(f.cats).toLowerCase())}</dd><dt>Proposed</dt><dd>${f.d===0?'Location stays as is':f.pr?'Keep as is':f.a?'Reference under '+esc(f.a):'Review'}</dd></dl>
   <h3>What's inside</h3>${cats.map(([k,v])=>`<div class="mbar"><span>${esc(k)}</span><i style="width:${v/tot*100}%;background:${TC[k]||TC.Other}"></i><span class="num">${N(v)}</span></div>`).join('')}
-  <div class="acts"><button data-copy="${esc(f.path)}">Copy path</button><button data-folder="${n.fi}">Show in Atlas</button><button data-list="${n.fi}">List files</button></div>
+  <div class="acts"><button data-copy="${esc(f.path)}">Copy path</button><button data-folder="${n.fi}">Show in Atlas</button>${LIVE?`<button data-reveal="${esc(f.path)}">Show in explorer</button>`:''}<button data-list="${n.fi}">List files</button></div>
   ${shown<f.c?`<p class="note">${N(shown)} of ${N(f.c)} files are in this view (the largest, loose, duplicate and newest ones). All files are in virtual_index.csv.</p>`:''}
   ${topics.length?'<h3>Same topic elsewhere</h3><ul class="list">'+topics.flatMap(t=>t.folders.filter(p=>p!==f.path)).map(p=>`<li data-path="${esc(p)}"><span class="path">${esc(short(p))}</span></li>`).join('')+'</ul>':''}`;return}
  if(n.kind==='area'||n.kind==='sub'){const subs=n.kind==='area'?D.areas.filter(a=>a.a===n.area):[n.info],fol=[...new Set(subs.flatMap(s=>s.folders))];
@@ -1065,7 +1067,7 @@ function setMode(m,quiet){
  try{history.replaceState(null,'','#'+m)}catch{}
  crumbs();status();$('#nav').classList.remove('open');if(!quiet||m!=='atlas')rerender();
 }
-function status(){const t=D.totals;$('#status').innerHTML=`<span><b>READ-ONLY</b></span><span class="hideS">SCOPE ${D.roots.length} FOLDERS</span><span>SCAN <b>${esc(D.scannedAtText)}</b></span><span class="hideS">${N(D.files.length)} OF ${N(t.files)} FILES IN VIEW</span><span>SNAPSHOT · NOT LIVE</span><span class="hideS">${view==='cur'?'CURRENT':'PROPOSED'}</span>`}
+function status(){const t=D.totals;$('#status').innerHTML=`<span><b>READ-ONLY</b></span><span class="hideS">SCOPE ${D.roots.length} FOLDERS</span><span>SCAN <b>${esc(D.scannedAtText)}</b></span><span class="hideS">${N(D.files.length)} OF ${N(t.files)} FILES IN VIEW</span><span>${LIVE?'BUILT FROM EXPLORER':'SNAPSHOT · NOT LIVE'}</span><span class="hideS">${view==='cur'?'CURRENT':'PROPOSED'}</span>`}
 let pendingAdd=[];
 function afterCollChange(){COLL&&rerender();if(sel)showInfo(sel);const b=document.getElementById('exSelBar');if(b)b.innerHTML=selBar()}
 function bind(){
@@ -1136,6 +1138,8 @@ function bind(){
  V.addEventListener('pointerout',e=>{if(ATAB!=='radial')return;if(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('.strip,[data-sec],[data-li]'))return;const T=$('#tip');if(T)T.style.display='none';atHi(selT())});
  new ResizeObserver(()=>{if(mode==='atlas'&&ATAB==='radial'&&$('#atl'))radial()}).observe(V);
  // views: delegated clicks for shared row types
+ document.addEventListener('click',e=>{const r=e.target.closest('[data-reveal]');if(!r)return;e.stopPropagation();
+  try{sessionStorage.setItem('atlasspace.reveal',r.dataset.reveal)}catch{}location.href='explorer.html'},true);
  document.addEventListener('click',async e=>{
   const c=e.target.closest('[data-copy]');if(c){try{await navigator.clipboard.writeText(c.dataset.copy);c.textContent='Copied'}catch{c.textContent='Copy blocked here'}return}
   const fl=e.target.closest('[data-file]');if(fl&&FBYID[fl.dataset.file]){const o=FBYID[fl.dataset.file];focusFolder(o.f,o);return}

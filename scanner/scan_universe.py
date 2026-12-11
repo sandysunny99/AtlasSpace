@@ -49,7 +49,7 @@ def is_sensitive(name, ext):
     return ext in SENSITIVE_EXTS or n.startswith("id_rsa") or bool(_SHORT.search(n)) or any(w in n for w in _LONG)
 
 
-def scan(roots, outdir):
+def scan(roots, outdir, skip_names=frozenset()):
     now = time.time()
     outdir_norm = os.path.normcase(os.path.abspath(outdir))
     rows, errors = [], []
@@ -71,6 +71,8 @@ def scan(roots, outdir):
                 errors.append({"path": path, "error": type(e).__name__})
                 continue
             for ent in entries:
+                if ent.name.lower() in skip_names:  # e.g. the explorer's protected folders (.ssh, AppData)
+                    continue
                 try:
                     if ent.is_symlink() or ent.is_junction():
                         skipped_links += 1
@@ -118,7 +120,14 @@ def main():
         ap.error("not a folder: " + ", ".join(missing))
     os.makedirs(outdir, exist_ok=True)
     t0 = time.time()
-    rows, dirs, errors, skipped_links, now = scan(roots, outdir)
+    rows, dirs, errors, skipped_links, _ = write_scan(outdir, roots)
+    print(f"files={len(rows)} folders={len(dirs)} errors={len(errors)} links_skipped={skipped_links} secs={time.time()-t0:.1f}")
+
+
+def write_scan(outdir, roots, skip_dir=None, skip_names=frozenset()):
+    """Scan and write file_index.csv, folder_index.json and scan_meta.json into outdir."""
+    t0 = time.time()
+    rows, dirs, errors, skipped_links, now = scan(roots, skip_dir or outdir, skip_names)
     with open(os.path.join(outdir, "file_index.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()) if rows else ["root"])
         w.writeheader(); w.writerows(rows)
@@ -129,7 +138,7 @@ def main():
         json.dump({"scanned_at_unix": int(now), "roots": roots, "files": len(rows), "folders": len(dirs),
                    "errors": errors[:500], "error_count": len(errors), "skipped_links": skipped_links,
                    "seconds": round(time.time() - t0, 1)}, f, indent=1)
-    print(f"files={len(rows)} folders={len(dirs)} errors={len(errors)} links_skipped={skipped_links} secs={time.time()-t0:.1f}")
+    return rows, dirs, errors, skipped_links, now
 
 
 if __name__ == "__main__":
