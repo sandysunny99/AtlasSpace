@@ -1,0 +1,31 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest   # junction tests and cloud-file attributes are Windows-specific
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Lint (bug-finding rules)
+        run: |
+          python -m pip install ruff==0.16.3
+          ruff check .
+      - name: App script parses
+        run: node -e "new Function(require('fs').readFileSync('app/index.html','utf8').match(/<script>([\s\S]*)<\/script>/)[1])"
+      - name: Tests
+        run: python -I -W error -m unittest discover -s tests -v
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
