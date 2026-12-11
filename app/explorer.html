@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AtlasSpace</title>
+<link rel="stylesheet" href="explorer.css">
+<script type="module" src="explorer.js"></script>
+</head>
+<body>
+<div id="app" class="app">
+  <header class="top">
+    <button class="ibtn" id="sideBtn" title="Sidebar (Ctrl+B)" aria-label="Toggle sidebar" data-icon="menu"></button>
+    <div class="brand"><span class="mark" aria-hidden="true"></span><b>AtlasSpace</b></div>
+    <div class="tabs" id="tabs" role="tablist" aria-label="Open folders"></div>
+    <button class="ibtn" id="newTab" title="New tab (Ctrl+T)" aria-label="New tab" data-icon="plus"></button>
+    <div class="spacer"></div>
+    <button class="cmdk" id="cmdBtn" title="Command palette (Ctrl+K)"><span data-icon="command"></span><span>Commands</span><kbd>Ctrl K</kbd></button>
+    <button class="ibtn" id="inspBtn" title="Inspector (Ctrl+I)" aria-label="Toggle inspector" data-icon="info"></button>
+    <button class="ibtn" id="actBtn" title="Activity (Ctrl+J)" aria-label="Activity" aria-pressed="false" data-icon="activity"></button>
+  </header>
+
+  <nav class="side" id="side" aria-label="Locations">
+    <section>
+      <h2>Locations</h2>
+      <ul id="roots" class="nav"></ul>
+    </section>
+    <section>
+      <h2>Favorites</h2>
+      <ul id="favs" class="nav"></ul>
+    </section>
+    <section>
+      <h2>Recent</h2>
+      <ul id="recent" class="nav"></ul>
+    </section>
+    <section class="treebox">
+      <h2>Folders</h2>
+      <div id="tree" class="tree" role="tree" aria-label="Folder tree"></div>
+    </section>
+    <section>
+      <h2>Views</h2>
+      <ul class="nav">
+        <li><a href="index.html" class="navlink"><span data-icon="layers"></span><span>Spatial snapshot</span></a></li>
+      </ul>
+    </section>
+  </nav>
+  <div class="split" id="splitL" role="separator" aria-orientation="vertical" aria-label="Resize sidebar" tabindex="0"></div>
+
+  <main class="main">
+    <div class="bar">
+      <button class="ibtn" id="back" title="Back (Alt+Left)" aria-label="Back" data-icon="left"></button>
+      <button class="ibtn" id="fwd" title="Forward (Alt+Right)" aria-label="Forward" data-icon="right"></button>
+      <button class="ibtn" id="up" title="Up (Backspace)" aria-label="Up one folder" data-icon="up"></button>
+      <ol class="crumbs" id="crumbs" aria-label="Path"></ol>
+      <button class="ibtn" id="star" title="Favorite this folder" aria-label="Favorite this folder" aria-pressed="false" data-icon="star"></button>
+      <div class="search"><span data-icon="search"></span><input id="q" type="search" placeholder="Filter · Enter searches subfolders" aria-label="Filter or search" autocomplete="off" spellcheck="false"></div>
+    </div>
+    <div class="bar sub">
+      <div class="seg" role="group" aria-label="View">
+        <button id="vList" aria-pressed="true" title="List (Ctrl+1)"><span data-icon="list"></span><span>List</span></button>
+        <button id="vGrid" aria-pressed="false" title="Grid (Ctrl+2)"><span data-icon="grid"></span><span>Grid</span></button>
+      </div>
+      <label class="sel"><span>Sort</span>
+        <select id="sort"><option value="name">Name</option><option value="mtime">Modified</option><option value="size">Size</option><option value="category">Type</option></select>
+      </label>
+      <label class="sel"><span>Show</span>
+        <select id="kind"><option value="">Everything</option><option value="Folder">Folders</option><option value="Documents">Documents</option><option value="Images">Images</option><option value="Video">Video</option><option value="Audio">Audio</option><option value="Archives">Archives</option><option value="Code">Code</option><option value="Other">Other</option></select>
+      </label>
+      <label class="chk"><input type="checkbox" id="hidden"> Hidden</label>
+      <div class="spacer"></div>
+      <button class="btn" id="mkdir"><span data-icon="folderplus"></span><span>New folder</span></button>
+    </div>
+    <div class="files" id="files" role="listbox" aria-multiselectable="true" aria-label="Files" tabindex="0"></div>
+    <footer class="status" id="status" aria-live="polite"></footer>
+  </main>
+
+  <div class="split" id="splitR" role="separator" aria-orientation="vertical" aria-label="Resize inspector" tabindex="0"></div>
+  <aside class="insp" id="insp" aria-label="Inspector"></aside>
+
+  <section class="activity" id="activity" aria-label="Activity" hidden>
+    <div class="acthead"><h2>Activity</h2><button class="ibtn" id="actClose" aria-label="Close activity" data-icon="x"></button></div>
+    <div class="actbody"><div id="jobs"></div><h3>History</h3><ol id="journal" class="journal"></ol></div>
+  </section>
+</div>
+
+<div id="menu" class="menu" role="menu" hidden></div>
+<div id="palette" class="palette" role="dialog" aria-modal="true" aria-label="Command palette" hidden>
+  <input id="pq" placeholder="Type a command or folder name" aria-label="Command" autocomplete="off" spellcheck="false">
+  <ul id="plist" role="listbox" aria-label="Commands"></ul>
+</div>
+<div id="modal" class="modal" hidden></div>
+<div id="toasts" class="toasts" aria-live="assertive"></div>
+</body>
+</html>
