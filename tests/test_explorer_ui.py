@@ -173,6 +173,49 @@ class ExplorerUI(unittest.TestCase):
         self.assertIn("Downloads", pg.inner_text("#measure"))
         self.shot(pg, "explorer-measure.png")
 
+    def test_insights_storage_and_duplicates(self):
+        photo = fixture_tree.png("dup")
+        for rel, data in {"Camera/IMG_0101.png": photo, "Backup/IMG_0101.png": photo, "Backup/old/IMG_0101 copy.png": photo,
+                          "Camera/notes.txt": b"trip notes", "Backup/notes.txt": b"trip notes", "Camera/other.txt": b"trip notez"}.items():
+            p = os.path.join(self.work, *rel.split("/"))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "wb") as f:
+                f.write(data)
+        pg = self.open()
+        pg.keyboard.press("Control+Shift+S")
+        pg.click("button:text-is('Index now')")
+        pg.wait_for_selector(".insights .kpis", timeout=15000)
+        text = pg.inner_text(".insights").lower()
+        for want in ("where the space goes", "largest files", "lecture-04.mp4", "downloads"):
+            self.assertIn(want, text)
+        self.assertNotIn("\n0 b\n", text)  # every kind has a size
+        self.shot(pg, "explorer-storage.png")
+        pg.click(".insights [role=tab]:has-text('Duplicates')")
+        pg.wait_for_selector(".insights .dgroup")
+        # the synthetic fixture really has one identical pair of generated PNGs
+        self.assertEqual(pg.locator(".dgroup .drow").count(), 2)
+        self.assertNotIn("false", pg.inner_text(".insights"))
+        pg.keyboard.press("Escape")
+        pg.click("#side >> text=Work")
+        pg.wait_for_function("() => document.querySelector('#crumbs').textContent.includes('Work')")
+        pg.keyboard.press("Control+Shift+D")
+        pg.click("button:text-is('Index now')")
+        pg.wait_for_selector(".insights .dgroup", timeout=15000)
+        groups = pg.eval_on_selector_all(".dgroup", "els => els.map(e => e.querySelectorAll('.drow').length)")
+        self.assertEqual(sorted(groups), [2, 3])  # other.txt has the same size but different contents
+        btn = pg.locator(".dgroup", has_text="3 ×").locator("button.btn.danger")
+        self.assertIn("Recycle 2 copies", btn.inner_text())
+        btn.click()  # first click only arms it
+        self.assertIn("Confirm", btn.inner_text())
+        self.assertTrue(os.path.exists(os.path.join(self.work, "Backup", "IMG_0101.png")))
+        self.shot(pg, "explorer-duplicates.png")
+        if os.environ.get("ATLASSPACE_TEST_TRASH") == "1":
+            btn.click()
+            pg.wait_for_function("() => document.querySelectorAll('.dgroup').length === 1", timeout=15000)
+            self.assertEqual(sum(os.path.exists(os.path.join(self.work, *r.split("/"))) for r in
+                                 ("Camera/IMG_0101.png", "Backup/IMG_0101.png", "Backup/old/IMG_0101 copy.png")), 1)
+        self.assertEqual(self.errors, [])
+
     def test_narrow_layout(self):
         pg = self.open(390, 844)
         self.assertFalse(pg.is_visible("#side"))

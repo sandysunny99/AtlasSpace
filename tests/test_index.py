@@ -48,6 +48,7 @@ class Index(Base):
         self.assertEqual(s["size"], 3 * 200_000 + 3 * 4)
         self.assertEqual({c["name"] for c in s["children"]}, {"a", "b"})
         self.assertEqual(s["largest"][0]["size"], 200_000)
+        self.assertEqual(sum(c["size"] for c in s["categories"]), s["size"])
         # second build: nothing changed, so no file is hashed again
         self.assertIn("; 0 hashed,", self.build()["message"])
         # change one copy: it is re-hashed and drops out of its group

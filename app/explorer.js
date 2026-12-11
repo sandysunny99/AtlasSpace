@@ -555,6 +555,8 @@ document.addEventListener('keydown', e => {
   else if (mod && k === '1') { e.preventDefault(); setView('list'); }
   else if (mod && k === '2') { e.preventDefault(); setView('grid'); }
   else if (mod && k === 'j') { e.preventDefault(); toggleActivity(); }
+  else if (mod && e.shiftKey && k === 's') { e.preventDefault(); insights('storage'); }
+  else if (mod && e.shiftKey && k === 'd') { e.preventDefault(); insights('dups'); }
   else if (mod && k === 'b') { e.preventDefault(); toggleSide(); }
   else if (mod && k === 'i') { e.preventDefault(); $('#app').classList.toggle('noinsp'); }
   else if (mod && e.shiftKey && k === 'n') { e.preventDefault(); mkdirDlg(); }
@@ -649,6 +651,94 @@ $('#files').addEventListener('drop', e => {
   if (d?.items?.length && !d.items.includes(it.path)) transfer(e.ctrlKey ? 'copy' : 'move', d.root, d.items, it.root, it.path);
 });
 
+// ---------- insights: storage and duplicates (needs the index) ----------
+async function waitJob(id) {
+  watch(id);
+  for (;;) {
+    await new Promise(r => setTimeout(r, 300));
+    const j = (await api('jobs')).jobs.find(x => x.id === id);
+    if (!j || j.state !== 'running') return j;
+  }
+}
+const ago = t => { const s = Date.now() / 1000 - t; return s < 90 ? 'just now' : s < 5400 ? Math.round(s / 60) + ' min ago' : s < 129600 ? Math.round(s / 3600) + ' h ago' : Math.round(s / 86400) + ' days ago'; };
+function insights(tabName = 'storage') {
+  const t = T(), scope = { root: t.root, path: t.path };
+  const where = rootName(scope.root) + (scope.path ? '/' + scope.path : '');
+  return dialog((d, close) => {
+    d.classList.add('insights');
+    d.setAttribute('aria-label', 'Insights');
+    const body = h('div', { class: 'ibody' }), status = h('div', { class: 'istatus' });
+    const tabs = h('div', { class: 'seg', role: 'tablist' });
+    const goTo = (path) => { close(null); go(scope.root, parentOf(path)).then(() => { T().sel = new Set([path]); T().cursor = path; render(); }); };
+    const fileRow = (f, extra) => h('button', { class: 'irow', onclick: () => goTo(f.rel), title: f.rel }, entryIcon({ type: 'file', category: f.category }), h('span', { class: 'in' }, f.name), h('span', { class: 'ip' }, parentOf(f.rel) || '/'), h('span', { class: 'iv' }, extra));
+    const bars = (rows, total, label) => h('div', { class: 'bars' }, ...rows.map(r => h('div', { class: 'barrow' }, h('span', { class: 'bn' }, label(r)), h('span', { class: 'bv' }, fmtSize(r.size || 0)),
+      h('div', { class: 'track' }, h('div', { class: 'fill', style: `width:${Math.max(0.5, (100 * (r.size || 0)) / Math.max(1, total)).toFixed(1)}%` })))));
+    const reindex = async () => {
+      body.replaceChildren(h('div', { class: 'state' }, h('div', { class: 'skel' }), h('p', {}, `Indexing ${rootName(scope.root)}… Only names, sizes and dates are read; files that may be duplicates are hashed.`)));
+      try { const j = await waitJob((await post('index', { root: scope.root })).job); if (j?.state !== 'done') throw new Error(j?.message || 'Indexing stopped.'); draw(); } catch (e) { body.replaceChildren(h('div', { class: 'note' }, e.message)); }
+    };
+    let cur = tabName;
+    const draw = async () => {
+      tabs.replaceChildren(...[['storage', 'Storage', 'bars'], ['dups', 'Duplicates', 'copy']].map(([k, l, ic]) => h('button', { role: 'tab', 'aria-selected': String(cur === k), 'aria-pressed': String(cur === k), onclick: () => { cur = k; draw(); } }, icon(ic), l)));
+      body.replaceChildren(h('div', { class: 'skel' }));
+      let r;
+      try { r = (await api('index', { root: scope.root })).info && await api(cur === 'storage' ? 'storage' : 'duplicates', scope); }
+      catch (e) { body.replaceChildren(h('div', { class: 'note' }, e.message)); return; }
+      if (!r) {
+        status.replaceChildren('Not indexed yet');
+        body.replaceChildren(h('div', { class: 'state' }, icon('bars'), h('h3', {}, `${rootName(scope.root)} has not been indexed`),
+          h('p', {}, 'Indexing reads file names, sizes and dates, and hashes only files that could be duplicates. Nothing is changed. Online-only OneDrive files are never downloaded.'),
+          h('button', { class: 'btn primary', onclick: reindex }, icon('refresh'), 'Index now')));
+        return;
+      }
+      status.replaceChildren(`Indexed ${ago(r.info.indexed_at)} · ${plural(r.info.files, 'file')} in ${rootName(scope.root)} · `, h('button', { class: 'linkbtn', onclick: reindex }, 'Re-index'));
+      if (cur === 'storage') {
+        if (!r.files) { body.replaceChildren(h('div', { class: 'state' }, h('p', {}, 'No files here.'))); return; }
+        body.replaceChildren(
+          h('div', { class: 'kpis' }, h('div', {}, h('b', {}, fmtSize(r.size)), h('span', {}, 'in this folder')), h('div', {}, h('b', {}, r.files.toLocaleString()), h('span', {}, 'files')), h('div', {}, h('b', {}, String(r.categories.length)), h('span', {}, 'kinds'))),
+          h('div', { class: 'icols' },
+            h('section', {}, h('h3', {}, 'Where the space goes'), bars(r.children.slice(0, 14), r.size, c => h('button', { class: 'linkbtn', onclick: () => c.dir ? (close(null), go(scope.root, (scope.path ? scope.path + '/' : '') + c.name)) : goTo((scope.path ? scope.path + '/' : '') + c.name) }, c.dir ? '▸ ' + c.name : c.name))),
+            h('section', {}, h('h3', {}, 'By kind'), bars(r.categories, r.size, c => `${c.category} · ${c.n.toLocaleString()}`))),
+          h('div', { class: 'icols' },
+            h('section', {}, h('h3', {}, 'Largest files'), h('div', { class: 'ilist' }, ...r.largest.slice(0, 15).map(f => fileRow(f, fmtSize(f.size))))),
+            h('section', {}, h('h3', {}, 'Oldest files'), h('div', { class: 'ilist' }, ...r.oldest.slice(0, 15).map(f => fileRow(f, fmtDate(f.mtime).slice(0, 10)))))));
+      } else {
+        if (!r.groups.length) { body.replaceChildren(h('div', { class: 'state' }, icon('check'), h('h3', {}, 'No duplicates found here'), h('p', {}, 'Only identical contents count. Empty files, online-only files and files with sensitive names are not compared.'))); return; }
+        const groups = r.groups.map(g => {
+          const keep = { v: [...g.items].sort((a, b) => a.mtime - b.mtime)[0].path };  // default: keep the oldest copy
+          const drop = new Set(g.items.map(i => i.path).filter(p => p !== keep.v));
+          const btn = h('button', { class: 'btn danger' });
+          const list = h('div', { class: 'ilist' });
+          const paint = () => {
+            list.replaceChildren(...g.items.map(i => h('div', { class: 'drow' + (i.path === keep.v ? ' keep' : '') },
+              h('label', { class: 'kp', title: 'Keep this copy' }, h('input', { type: 'radio', name: 'k' + g.sha, checked: i.path === keep.v, onchange: () => { keep.v = i.path; drop.delete(i.path); g.items.forEach(x => x.path !== keep.v && drop.add(x.path)); paint(); } }), i.path === keep.v ? 'Keep' : ''),
+              i.path === keep.v ? h('span', {}) : h('input', { type: 'checkbox', checked: drop.has(i.path), 'aria-label': 'Recycle ' + i.path, onchange: e => { e.target.checked ? drop.add(i.path) : drop.delete(i.path); paint(); } }),
+              h('button', { class: 'linkbtn in', onclick: () => goTo(i.path), title: i.path }, i.path), h('span', { class: 'iv' }, fmtDate(i.mtime).slice(0, 10)))));
+            btn.replaceChildren(icon('trash'), drop.size ? `Recycle ${plural(drop.size, 'copy').replace('copys', 'copies')}` : 'Nothing selected');
+            btn.disabled = !drop.size || !S.trash;
+          };
+          btn.onclick = async () => {
+            if (btn.dataset.armed !== '1') { btn.dataset.armed = '1'; btn.replaceChildren(icon('alert'), `Confirm: recycle ${drop.size}, keep 1`); return; }
+            btn.disabled = true;
+            try {
+              const j = await waitJob((await post('dedupe', { root: scope.root, sha: g.sha, keep: keep.v, items: [...drop], confirm: true })).job);
+              if (j?.state === 'failed') throw new Error(j.message);
+              toast(`Recycled ${plural(drop.size, 'duplicate')}; kept ${baseName(keep.v)}.`); draw();
+            } catch (e) { fail(e); delete btn.dataset.armed; paint(); }
+          };
+          paint();
+          return h('section', { class: 'dgroup' }, h('div', { class: 'dhead' }, h('b', {}, `${g.items.length} × ${fmtSize(g.size)}`), h('span', {}, `${fmtSize(g.wasted)} recoverable`), btn), list);
+        });
+        body.replaceChildren(h('div', { class: 'kpis' }, h('div', {}, h('b', {}, fmtSize(r.wasted)), h('span', {}, 'recoverable')), h('div', {}, h('b', {}, r.group_count.toLocaleString()), h('span', {}, 'duplicate groups'))),
+          h('p', { class: 'hint' }, 'Same contents, checked by hash. The oldest copy is kept by default. Before anything is recycled, every copy is checked again; if one changed, nothing happens.' + (S.trash ? '' : ' The Recycle Bin is only available on Windows.')),
+          ...groups, ...(r.group_count > r.groups.length ? [h('p', { class: 'hint' }, `Showing the ${r.groups.length} groups that free the most space.`)] : []));
+      }
+    };
+    d.append(h('div', { class: 'ihead' }, h('div', {}, h('h2', {}, 'Insights'), h('div', { class: 'ip' }, where)), tabs, h('button', { class: 'ibtn', 'aria-label': 'Close', onclick: () => close(null) }, icon('x'))), status, body);
+    draw();
+  });
+}
+
 // ---------- command palette ----------
 const COMMANDS = () => {
   const t = T(), sel = selected(t);
@@ -656,6 +746,7 @@ const COMMANDS = () => {
     ['New folder', 'folderplus', mkdirDlg, 'Ctrl Shift N'], ['New tab', 'plus', () => newTab(t.root, t.path), 'Ctrl T'], ['Close tab', 'x', () => closeTab(S.active), 'Ctrl W'],
     ['List view', 'list', () => setView('list'), 'Ctrl 1'], ['Grid view', 'grid', () => setView('grid'), 'Ctrl 2'],
     ['Toggle sidebar', 'menu', toggleSide, 'Ctrl B'], ['Toggle inspector', 'info', () => $('#app').classList.toggle('noinsp'), 'Ctrl I'], ['Activity and history', 'activity', () => toggleActivity(true), 'Ctrl J'],
+    ['Storage insights', 'bars', () => insights('storage'), 'Ctrl Shift S'], ['Find duplicates', 'copy', () => insights('dups'), 'Ctrl Shift D'],
     ['Undo last operation', 'undo', undoLast, 'Ctrl Z'], ['Refresh', 'refresh', refresh, 'F5'], ['Measure this folder', 'bars', () => { t.sel.clear(); renderInspector().then(() => measure(t.root, t.path)); }, ''],
     [S.favs.some(f => f.root === t.root && f.path === t.path) ? 'Remove from favorites' : 'Add folder to favorites', 'star', toggleFav, ''],
     ['Show hidden items', 'search', () => { t.hidden = !t.hidden; render(); }, ''], ['Search subfolders…', 'search', () => $('#q').focus(), 'Ctrl F'],
@@ -695,7 +786,7 @@ $('#palette').addEventListener('click', e => { if (e.target.id === 'palette') cl
 // ---------- toolbar wiring ----------
 $('#back').onclick = () => history(-1); $('#fwd').onclick = () => history(1); $('#up').onclick = goUp;
 $('#star').onclick = toggleFav; $('#mkdir').onclick = mkdirDlg; $('#newTab').onclick = () => newTab(T().root, T().path);
-$('#cmdBtn').onclick = openPalette; $('#actBtn').onclick = () => toggleActivity(); $('#actClose').onclick = () => toggleActivity(false);
+$('#cmdBtn').onclick = openPalette; $('#insBtn').onclick = () => insights(); $('#actBtn').onclick = () => toggleActivity(); $('#actClose').onclick = () => toggleActivity(false);
 $('#sideBtn').onclick = toggleSide; $('#inspBtn').onclick = () => $('#app').classList.toggle('noinsp');
 $('#vList').onclick = () => setView('list'); $('#vGrid').onclick = () => setView('grid');
 $('#sort').onchange = e => { T().sort = e.target.value; T().dir = 1; render(); };

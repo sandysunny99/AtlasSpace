@@ -179,7 +179,7 @@ class Index:
         args = (root_id, exact, exact, like)
         with self.db() as c:
             tot = c.execute(f"SELECT COUNT(*) n, COALESCE(SUM(size),0) s FROM files WHERE {where}", args).fetchone()
-            cats = c.execute(f"SELECT category, COUNT(*) n, SUM(size) s FROM files WHERE {where} GROUP BY category ORDER BY s DESC", args).fetchall()
+            cats = c.execute(f"SELECT category, COUNT(*) n, SUM(size) size FROM files WHERE {where} GROUP BY category ORDER BY size DESC", args).fetchall()
             largest = c.execute(f"SELECT rel, name, size, mtime, category FROM files WHERE {where} ORDER BY size DESC LIMIT 50", args).fetchall()
             oldest = c.execute(f"SELECT rel, name, size, mtime, category FROM files WHERE {where} AND size > 0 ORDER BY mtime ASC LIMIT 50", args).fetchall()
             rows = c.execute(f"SELECT rel, size FROM files WHERE {where}", args).fetchall()
