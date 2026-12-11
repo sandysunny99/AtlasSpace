@@ -21,6 +21,10 @@
 - Duplicates are found within one location, not across locations.
 - The panel shows the 200 groups that free the most space.
 
+## Spatial view from the explorer
+- Built on request, for all locations at once; it does not refresh by itself. A full build re-reads every folder (the duplicate hash cache is kept between builds).
+- It is the same snapshot app: at most 24,000 files are shown in it, and sensitive file names stay hidden.
+
 ## Scanner and snapshot view
 - Classification uses file and folder names only; accuracy has not been measured.
 - Exact duplicates only (SHA-256); no similar images or documents.

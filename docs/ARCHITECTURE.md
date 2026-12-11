@@ -30,7 +30,8 @@ flowchart LR
 | Presentation | `app/explorer.*`, `app/index.html` | Yes | Tauri webview (same files) |
 | Local API + security gate | `atlasspace/server.py` | HTTP only | Tauri sidecar or IPC commands |
 | Filesystem service, policy, jobs, journal | `atlasspace/fs.py` | No | Same module, or ported to Rust behind the same API |
-| Scan and analysis | `scanner/*.py` | No | Indexer service (Phase 4) |
+| Scan and analysis | `scanner/*.py`, run by `atlasspace/spatial.py` for the live spatial view | No | Indexer service |
+| File index, storage, duplicates | `atlasspace/index.py` (SQLite) | No | Same, shared with AI services |
 | AI services, agents | not built | – | Interfaces below |
 
 ## Security model (Phase 3)
@@ -75,6 +76,9 @@ Each future capability is a Python service that returns **proposals**, never per
 | Atlas Supervisor | user request | calls the above, merges proposals, never calls `do_*` directly |
 
 Candidate building blocks to evaluate in Phase 5: SQLite FTS5 (stdlib `sqlite3`), sqlite-vec, Ollama or llama.cpp for local models, a small local embedding model. Each needs a licence check (models separately from runtimes).
+
+## Graph library
+See [ADR-008](ADR-008-graph-library.md): keep the in-house three.js graph for now.
 
 ## Galaxy mode
 Deferred, not removed (owner decision 2026-12-11). The earlier galaxy view was already removed from the snapshot app in v0.4, so there is no partial implementation to preserve; the old `#galaxy` link still redirects to the 3D landscape. It is listed as an experiment in the roadmap, to be built only if it shows a usability benefit over the landscape and graph views.
