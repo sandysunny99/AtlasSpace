@@ -2,7 +2,7 @@
 
 ## Explorer
 - Runs as a local server plus a browser tab, not yet a desktop app (Tauri planned for Phase 7, see ARCHITECTURE ADR-007). Needs Python 3.12+.
-- Files cannot be opened in their own apps from AtlasSpace yet. That needs a safe hand-off to Windows, which is deliberately not built (no endpoint runs programs).
+- Files open in their Windows app only for documents, pictures, audio and video (see `fs.OPEN_EXTS`). Programs, scripts, shortcuts, archives, web pages, SVG, macro-enabled and legacy Office files (.doc, .xls, .ppt) are refused. Opening was tested with the launcher replaced; a real app start was not automated.
 - Moves across drives are refused; copy, then recycle the original.
 - Recycle Bin is Windows-only; restoring is done in the Windows Recycle Bin (undo of a recycle is not offered).
 - Undo covers move, rename, copy and new folder, from the history panel. It refuses when something has changed since.

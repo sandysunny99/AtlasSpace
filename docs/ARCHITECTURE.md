@@ -45,7 +45,7 @@ flowchart LR
 | System and credential folders | Roots that are or contain Windows, Program Files or ProgramData are refused; `.ssh`, `.gnupg`, `.aws`, `AppData` and similar are hidden and refused | `test_system_roots_refused`, `test_protected_folders_hidden_and_refused` |
 | Data loss | No overwrite ever; copy writes to a temp name then renames; delete only via Recycle Bin with confirmation; move/rename undo with the same checks | `test_copy_conflicts_and_progress`, `test_move_and_undo` |
 | XSS from file names or contents | UI builds DOM with `textContent` only; strict CSP (`script-src 'self'`, no inline); raw image responses carry `default-src 'none'`; SVG is never served raw | `test_explorer_never_parses_data_as_html` |
-| Shell execution | No endpoint runs or opens files | – |
+| Shell execution | No endpoint runs commands. `/api/open` hands one file to its Windows app (`os.startfile`) only for passive document and media types (allowlist), never programs, scripts, shortcuts, archives, web pages, SVG or macro or legacy Office files, never links or online-only files, and only with `confirm` plus the CSRF checks | `tests/test_open.py` |
 | Cloud placeholders | Online-only files are never opened (no preview, no copy) | – |
 
 ## ADR-007: desktop packaging (decided: stay browser + Python for now)

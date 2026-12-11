@@ -7,7 +7,8 @@
 - Dedupe re-hashes the kept copy and every copy to remove just before recycling; if anything changed, nothing is recycled. Two-step confirmation in the UI; `confirm` required by the API.
 - Big folders: list view draws only the rows on screen (fixed 32 px rows); keyboard, select-all and type-ahead reach rows that are not drawn. Folder listing cap raised from 20,000 to 50,000 items.
 - Faster listing: one relative-path computation per folder instead of per entry (50k-item folder: 5.2 s to 2.2 s on the server); sorted view memoised per tab with a shared `Intl.Collator` (50k folder opens in about 2.4 s instead of 8 s in headless Chromium).
-- 6 new tests (53 total, with the big-folder UI test); screenshots `docs/images/explorer-storage.png`, `explorer-duplicates.png`.
+- Open in app: double-click, Enter, the inspector or the context menu opens documents and media in their Windows app after a confirmation (once per type per tab, if you tick it). The server refuses every other type, links and online-only files.
+- 11 new tests (58 total, with the big-folder and open-file UI tests); screenshots `docs/images/explorer-storage.png`, `explorer-duplicates.png`.
 
 ## Phase 3: explorer and premium UI
 - Licence: Apache-2.0 (`LICENSE`, `NOTICE`), approved by the owner.
