@@ -25,3 +25,16 @@ Duplicate candidates are grouped by size only, so every file sharing a size with
 
 ## Not measured yet
 App start-up, search latency, frame rate, GPU use, index size, AI latency. The app needs a real data set and a visible window for honest frame-time numbers.
+
+
+## Explorer: very large folder (2026-12-11, Phase 4)
+Windows 11 laptop, headless Chromium (Playwright 1.58.0), one synthetic folder of 50,000 empty files. Script: listing timed with `fetch`, opening timed from double-click to first drawn row, scrolling timed over 120 animation frames at 13,000 px per frame (a hard fling).
+
+| Measure | Before | After |
+|---|---|---|
+| `/api/list` for 50,000 items (12.3 MB JSON) | 5.17 s | 2.24–2.69 s |
+| Double-click to first rows | 8.15 s | 2.39 s |
+| Rows in the page while scrolling | all 50,000 (after "Show all") | 44 |
+| Frame time while flinging (median / p95) | not measured | 16.7–27 ms / 24–31 ms (varied between runs) |
+
+Headless timing is indicative only; a visible window was not measured.

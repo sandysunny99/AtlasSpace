@@ -112,6 +112,8 @@ kbd { font: 11px var(--mono); padding: 1px 5px; border: 1px solid var(--border);
 .lhead button:hover { color: var(--text); }
 .lhead button.on { color: var(--accent-2); }
 .lhead .num, .row .num { text-align: right; justify-content: flex-end; }
+.vpad { position: relative; }
+.vrow { position: absolute; left: 0; right: 0; }
 .row { height: 32px; border-radius: var(--r); color: var(--text); cursor: default; user-select: none; transition: background 90ms var(--ease); }
 .row:hover, .card:hover { background: var(--surface); }
 .row[aria-selected="true"], .card[aria-selected="true"] { background: var(--accent-dim); box-shadow: inset 2px 0 0 var(--accent); }

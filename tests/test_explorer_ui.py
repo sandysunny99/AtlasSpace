@@ -4,7 +4,7 @@ Covers navigation, keyboard use, rename, copy/paste with a name conflict, undo, 
 error states, the command palette, a narrow (phone) layout, reduced motion and console errors.
 Set ATLASSPACE_SCREENSHOTS=<folder> to save screenshots. Needs Python Playwright with Chromium; skipped otherwise.
 """
-import os, sys, tempfile, threading, unittest
+import os, time, sys, tempfile, threading, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
@@ -37,11 +37,16 @@ class ExplorerUI(unittest.TestCase):
         threading.Thread(target=server.serve, args=([cls.home, cls.work], os.path.join(cls.tmp.name, "state"), 0, False, ready), daemon=True).start()
         ev.wait(10)
         cls.url, cls.httpd = box["url"], box["httpd"]
+        from atlasspace import fs
+        cls.launched, cls._launch, fs.LAUNCH = [], fs.LAUNCH, None
+        fs.LAUNCH = cls.launched.append  # never start a real app from tests
         cls.pw = sync_playwright().start()
         cls.browser = cls.pw.chromium.launch()
 
     @classmethod
     def tearDownClass(cls):
+        from atlasspace import fs
+        fs.LAUNCH = cls._launch
         cls.browser.close()
         cls.pw.stop()
         cls.httpd.shutdown()
@@ -214,6 +219,61 @@ class ExplorerUI(unittest.TestCase):
             pg.wait_for_function("() => document.querySelectorAll('.dgroup').length === 1", timeout=15000)
             self.assertEqual(sum(os.path.exists(os.path.join(self.work, *r.split("/"))) for r in
                                  ("Camera/IMG_0101.png", "Backup/IMG_0101.png", "Backup/old/IMG_0101 copy.png")), 1)
+        self.assertEqual(self.errors, [])
+
+    def test_big_folder_scrolls_virtually(self):
+        big = os.path.join(self.work, "Big")
+        os.makedirs(big, exist_ok=True)
+        for i in range(6000):
+            open(os.path.join(big, f"log-{i:05d}.txt"), "wb").close()
+        pg = self.open()
+        pg.click("#side >> text=Work")
+        pg.wait_for_function("() => document.querySelector('#crumbs').textContent.includes('Work')")
+        t0 = time.time()
+        pg.dblclick("#files [title='Big']")
+        pg.wait_for_selector("#files .vrow")
+        load_ms = (time.time() - t0) * 1000
+        drawn = pg.locator("#files [data-i]").count()
+        self.assertLess(drawn, 120)  # only the rows on screen exist
+        self.assertEqual(pg.eval_on_selector(".vpad", "e => e.offsetHeight"), 6000 * 32)
+        pg.focus("#files")
+        pg.keyboard.press("End")
+        pg.wait_for_selector("#files [title='log-05999.txt'][aria-selected=true]")
+        pg.keyboard.press("Home")
+        pg.wait_for_selector("#files [title='log-00000.txt'][aria-selected=true]")
+        pg.eval_on_selector("#files", "e => { e.scrollTop = 3000 * 32 }")
+        pg.wait_for_selector("#files [title='log-03000.txt']")
+        pg.keyboard.press("Control+a")
+        self.assertIn("6000 selected", pg.inner_text("#status"))
+        pg.keyboard.type("log-04")  # type-ahead jumps to a row that was not drawn
+        pg.wait_for_selector("#files [title='log-04000.txt'][aria-selected=true]")
+        self.assertLess(pg.locator("#files [data-i]").count(), 120)
+        print(f"\n  6000-item folder opened in {load_ms:.0f} ms (includes server listing)")
+        self.assertEqual(self.errors, [])
+
+    def test_open_file_in_its_app(self):
+        with open(os.path.join(self.work, "setup.exe"), "wb") as f:
+            f.write(b"MZ")
+        pg = self.open()
+        pg.dblclick("#files [title='todo.txt']")
+        pg.wait_for_selector(".dialog >> text=Open “todo.txt”?")
+        self.assertIn("never programs", pg.inner_text(".dialog"))
+        pg.click(".dialog button:text-is('Cancel')")
+        self.assertEqual(self.launched, [])
+        pg.keyboard.press("Enter")  # cursor is still on todo.txt
+        pg.check("#openagain")
+        pg.click(".dialog button:text-is('Open')")
+        pg.wait_for_selector(".toast >> text=Opened todo.txt")
+        pg.dblclick("#files [title='todo.txt']")  # .txt is now trusted for this tab: no dialog
+        pg.wait_for_function("() => document.querySelectorAll('.toast').length >= 2")
+        self.assertEqual(pg.locator(".dialog").count(), 0)
+        self.assertEqual([os.path.basename(p) for p in self.launched], ["todo.txt", "todo.txt"])
+        pg.click("#side >> text=Work")
+        pg.wait_for_selector("#files [title='setup.exe']")
+        pg.dblclick("#files [title='setup.exe']")
+        pg.wait_for_selector(".toast >> text=never starts programs")
+        self.assertEqual(len(self.launched), 2)
+        os.remove(os.path.join(self.work, "setup.exe"))
         self.assertEqual(self.errors, [])
 
     def test_narrow_layout(self):

@@ -98,12 +98,18 @@ async function load(tab = T(), keepSel = false) {
   if (tab === T()) render();
 }
 
+const COLL = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }), cmp = COLL.compare;
+// Memoised per tab: the same entries, filter and sort give the same array (big folders were re-sorted on every keypress).
 function visible(tab = T()) {
   if (tab.search) return tab.search.results;
+  const key = [tab.filter, tab.kind, tab.hidden, tab.sort, tab.dir].join('\u0000');
+  if (tab._vis?.entries === tab.entries && tab._vis.key === key) return tab._vis.list;
   const f = tab.filter.toLowerCase();
   const list = tab.entries.filter(e => (tab.hidden || !e.hidden) && (!tab.kind || (tab.kind === 'Folder' ? e.type !== 'file' : e.category === tab.kind)) && (!f || e.name.toLowerCase().includes(f)));
   const k = tab.sort, d = tab.dir;
-  return list.sort((a, b) => ((b.type !== 'file') - (a.type !== 'file')) || d * (k === 'name' ? a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }) : k === 'category' ? a.category.localeCompare(b.category) || a.name.localeCompare(b.name) : (a[k] - b[k]) || a.name.localeCompare(b.name)));
+  list.sort((a, b) => ((b.type !== 'file') - (a.type !== 'file')) || d * (k === 'name' ? cmp(a.name, b.name) : k === 'category' ? cmp(a.category, b.category) || cmp(a.name, b.name) : (a[k] - b[k]) || cmp(a.name, b.name)));
+  tab._vis = { entries: tab.entries, key, list };
+  return list;
 }
 const selected = (tab = T()) => visible(tab).filter(e => tab.sel.has(e.path));
 
@@ -197,8 +203,30 @@ function renderBar() {
 function stateView(ic, title, text, action, cls = '') {
   return h('div', { class: 'state ' + cls }, icon(ic), h('b', {}, title), text && h('div', {}, text), action);
 }
+// Big folders in list view draw only the rows on screen (fixed 32 px rows), so 50k items scroll smoothly.
+const ROW = 32, VIRT_MIN = 400;
+let virt = null;
+function vdraw() {
+  if (!virt) return;
+  const box = $('#files'), { pad, cell, n } = virt;
+  const top = box.scrollTop - pad.offsetTop, first = Math.max(0, Math.floor(top / ROW) - 10), last = Math.min(n, first + Math.ceil(box.clientHeight / ROW) + 20);
+  if (virt.first === first && virt.last === last) return;
+  virt.first = first; virt.last = last;
+  const rows = [];
+  for (let i = first; i < last; i++) { const el = cell(i); el.classList.add('vrow'); el.style.top = i * ROW + 'px'; rows.push(el); }
+  pad.replaceChildren(...rows);
+}
+function ensureVisible(i) {
+  const box = $('#files');
+  if (!virt) return $('#it' + i)?.scrollIntoView({ block: 'nearest' });
+  const y = virt.pad.offsetTop + i * ROW, head = 30;
+  if (y - head < box.scrollTop) box.scrollTop = y - head;
+  else if (y + ROW > box.scrollTop + box.clientHeight) box.scrollTop = y + ROW - box.clientHeight + 8;
+  vdraw();
+}
 function renderFiles() {
   const t = T(), box = $('#files');
+  virt = null;
   box.classList.toggle('gridmode', t.view === 'grid');
   if (t.loading && !t.entries.length) return box.replaceChildren(...Array.from({ length: 8 }, () => h('div', { class: 'skel' })));
   if (t.error) return box.replaceChildren(stateView(t.error.status === 403 ? 'lock' : 'alert', t.error.status === 403 ? 'Access denied' : 'Could not open this folder', t.error.message,
@@ -210,7 +238,8 @@ function renderFiles() {
     return box.replaceChildren(stateView(t.search ? 'search' : 'folder', t.search ? 'No results' : t.filter || t.kind ? 'No matches' : 'Empty folder', txt));
   }
   t.cursor = Math.min(t.cursor, list.length - 1);
-  const shown = list.slice(0, t.limit);  // shortcut: renders up to 2000 rows then "show all"; virtualize when folders this big are common
+  // shortcut: grid view renders up to 2000 cards then "show all"; virtualize the grid too if big image folders are slow
+  const shown = t.view === 'list' && list.length > VIRT_MIN ? list : list.slice(0, t.limit);
   const cell = (e, i) => {
     const attrs = { role: 'option', 'aria-selected': String(t.sel.has(e.path)), id: 'it' + i, 'data-i': i, draggable: e.type !== 'link' ? 'true' : null, title: e.name };
     if (t.view === 'grid') {
@@ -230,6 +259,14 @@ function renderFiles() {
   };
   const head = t.view === 'list' && h('div', { class: 'lhead', role: 'presentation' }, ...[['name', 'Name'], ['mtime', t.search ? 'Folder' : 'Modified'], ['size', 'Size'], ['category', 'Type']].map(([k, l], j) =>
     h('button', { class: (t.sort === k ? 'on ' : '') + (j === 2 ? 'num' : ''), onclick: () => { t.dir = t.sort === k ? -t.dir : 1; t.sort = k; render(); }, 'aria-label': 'Sort by ' + l }, l, t.sort === k ? (t.dir > 0 ? ' ↑' : ' ↓') : '')));
+  if (t.view === 'list' && list.length > VIRT_MIN) {
+    const pad = h('div', { class: 'vpad', role: 'presentation', style: `height:${list.length * ROW}px` });
+    box.replaceChildren(head, pad);
+    virt = { pad, n: list.length, cell: i => cell(list[i], i) };
+    vdraw();
+    if (!$('#it' + t.cursor)) box.removeAttribute('aria-activedescendant'); else box.setAttribute('aria-activedescendant', 'it' + t.cursor);
+    return;
+  }
   const items = shown.map(cell);
   const more = list.length > shown.length && h('div', { class: 'state' }, h('button', { class: 'btn', onclick: () => { t.limit = Infinity; renderFiles(); } }, `Show all ${list.length} items`));
   box.replaceChildren(...[head, t.view === 'grid' ? h('div', { class: 'grid' }, ...items) : items, more].flat().filter(Boolean));
@@ -295,6 +332,7 @@ function actionsFor(items) {
   const one = items.length === 1 ? items[0] : null, links = items.some(e => e.type === 'link');
   return h('div', { class: 'actions' },
     one?.type === 'dir' && h('button', { class: 'btn primary', onclick: () => go(one.root, one.path) }, 'Open'),
+    one?.type === 'file' && !one.cloud && h('button', { class: 'btn primary', onclick: () => openFile(one) }, 'Open'),
     one && !links && h('button', { class: 'btn', onclick: () => renameDlg(one) }, icon('edit'), 'Rename'),
     !links && h('button', { class: 'btn', onclick: () => transferDlg('copy', items) }, icon('copy'), 'Copy to…'),
     !links && h('button', { class: 'btn', onclick: () => transferDlg('move', items) }, icon('move'), 'Move to…'),
@@ -490,7 +528,7 @@ function setCursor(i, { extend = false, toggle = false } = {}) {
   else { t.sel = new Set([list[i].path]); t.anchor = i; }
   t.cursor = i;
   paintSel(); renderInspector(); renderStatus();
-  $('#it' + i)?.scrollIntoView({ block: 'nearest' });
+  ensureVisible(i);
 }
 // update selection in place: rebuilding the rows would break double-click and lose hover state
 function paintSel() {
@@ -500,15 +538,38 @@ function paintSel() {
     el.setAttribute('aria-selected', String(!!list[i] && t.sel.has(list[i].path)));
     el.classList.toggle('cursor', i === t.cursor);
   }
-  $('#files').setAttribute('aria-activedescendant', 'it' + t.cursor);
+  if ($('#it' + t.cursor)) $('#files').setAttribute('aria-activedescendant', 'it' + t.cursor);
 }
 function openEntry(e) {
   if (e.type === 'dir') go(e.root, e.path);
   else if (e.type === 'link') toast('Links and junctions are not followed.', { ms: 3000 });
-  else { T().sel = new Set([e.path]); renderInspector(); if (document.body.clientWidth > 860) $('#app').classList.remove('noinsp'); }
+  else openFile(e);
+}
+// Hand a document or media file to its Windows app. The server allows only passive types; the first open of each type asks first.
+async function openFile(e) {
+  let info;
+  try { info = await api('opener', { root: e.root, path: e.path }); } catch (x) { return fail(x); }
+  if (!info.allowed) { T().sel = new Set([e.path]); renderInspector(); return toast(info.reason, { ms: 5000 }); }
+  const ext = (e.ext || '').toLowerCase(), app = info.app || 'its default Windows app';
+  const trusted = JSON.parse(sessionStorage.getItem('atlasspace.openok') || '[]');
+  if (!trusted.includes(ext)) {
+    const ok = await dialog((d, close) => {
+      const again = h('input', { type: 'checkbox', id: 'openagain' });
+      d.append(h('h2', {}, `Open “${e.name}”?`),
+        h('p', {}, `It opens in ${app}. AtlasSpace opens only documents, pictures, audio and video, never programs, scripts or macro files.`),
+        h('label', { class: 'chk' }, again, `Don't ask again for .${ext} files until I close this tab`),
+        h('div', { class: 'row2' }, h('button', { class: 'btn', onclick: () => close(null) }, 'Cancel'),
+          h('button', { class: 'btn primary', onclick: () => close({ again: again.checked }) }, 'Open')));
+    });
+    if (!ok) return;
+    if (ok.again) sessionStorage.setItem('atlasspace.openok', JSON.stringify([...trusted, ext]));
+  }
+  try { await post('open', { root: e.root, path: e.path, confirm: true }); toast(`Opened ${e.name} in ${app}.`, { ms: 3000 }); } catch (x) { fail(x); }
 }
 function gridCols() { const g = $('#files .grid'); return g ? getComputedStyle(g).gridTemplateColumns.split(' ').length : 1; }
 
+let vraf = 0;
+$('#files').addEventListener('scroll', () => { if (virt && !vraf) vraf = requestAnimationFrame(() => { vraf = 0; vdraw(); }); }, { passive: true });
 $('#files').addEventListener('click', e => {
   const el = e.target.closest('[data-i]');
   if (!el) { if (e.target.closest('.lhead,button')) return; T().sel.clear(); paintSel(); renderInspector(); renderStatus(); return; }
@@ -582,6 +643,7 @@ function showMenu(x, y, onItem) {
   const item = (ic, label, fn, { kbd, danger, disabled } = {}) => h('button', { role: 'menuitem', class: danger ? 'danger' : '', disabled, onclick: () => { hideMenu(); fn(); } }, icon(ic), label, kbd && h('kbd', {}, kbd));
   const entries = onItem && sel.length ? [
     one?.type === 'dir' && item('folder', 'Open', () => go(one.root, one.path), { kbd: 'Enter' }),
+    one?.type === 'file' && !one.cloud && item('file', 'Open in its app', () => openFile(one), { kbd: 'Enter' }),
     one?.type === 'dir' && item('plus', 'Open in new tab', () => newTab(one.root, one.path)),
     !links && item('copy', 'Copy', () => clip('copy'), { kbd: 'Ctrl C' }),
     !links && item('cut', 'Cut', () => clip('move'), { kbd: 'Ctrl X' }),
