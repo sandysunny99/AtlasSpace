@@ -82,15 +82,18 @@ See [SECURITY.md](SECURITY.md) and the [threat model](docs/SECURITY_THREAT_MODEL
 | Doc | Contents |
 |---|---|
 | [PROJECT_DISCOVERY](docs/PROJECT_DISCOVERY.md) | What existed and what was kept |
-| [PROJECT_AUDIT](docs/PROJECT_AUDIT.md) | Code, quality and security findings |
+| [REPOSITORY_AUDIT](docs/REPOSITORY_AUDIT.md) | Code, quality and security findings |
 | [FEATURE_INVENTORY](docs/FEATURE_INVENTORY.md) | Every feature and its verified status |
+| [FEATURE_GAP_ANALYSIS](docs/FEATURE_GAP_ANALYSIS.md) | Brief vs today, by phase |
+| [PERFORMANCE_BENCHMARKS](docs/PERFORMANCE_BENCHMARKS.md) | Measured scan and analyze times |
+| [LICENSE_REVIEW](docs/LICENSE_REVIEW.md) / [DEPENDENCY_LICENSES](docs/DEPENDENCY_LICENSES.md) / [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md) / [SBOM](docs/sbom.cdx.json) | Licences and notices |
 | [ARCHITECTURE_CURRENT](docs/ARCHITECTURE_CURRENT.md) / [TARGET](docs/ARCHITECTURE_TARGET.md) | Now vs proposed |
 | [TECHNOLOGY_SELECTION](docs/TECHNOLOGY_SELECTION.md) | Stack options and ADRs |
 | [OPEN_SOURCE_RESEARCH](docs/OPEN_SOURCE_RESEARCH.md) | Related projects with checked licences |
 | [AGENTIC_ARCHITECTURE](docs/AGENTIC_ARCHITECTURE.md) | Supervisor and workers design |
 | [UI_UX_AUDIT](docs/UI_UX_AUDIT.md) / [REDESIGN](docs/UI_UX_REDESIGN.md) | Current UI and direction |
 | [SECURITY_THREAT_MODEL](docs/SECURITY_THREAT_MODEL.md) | Threats and safeguards |
-| [TEST_AND_VALIDATION](docs/TEST_AND_VALIDATION.md) | Commands run and results |
+| [TEST_REPORT](docs/TEST_REPORT.md) | Commands run and results |
 | [BUILD_AND_SETUP](docs/BUILD_AND_SETUP.md) | Setup and usage |
 | [DEVELOPMENT_ROADMAP](docs/DEVELOPMENT_ROADMAP.md) | Milestones and acceptance criteria |
 | [KNOWN_LIMITATIONS](docs/KNOWN_LIMITATIONS.md) | What it does not do |
@@ -98,4 +101,4 @@ See [SECURITY.md](SECURITY.md) and the [threat model](docs/SECURITY_THREAT_MODEL
 
 ## License
 
-Not chosen yet. Until a license is added, all rights are reserved by the author.
+Not chosen yet (Apache-2.0 recommended, see [LICENSE_REVIEW](docs/LICENSE_REVIEW.md)). Until a license is added, all rights are reserved by the author. Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
