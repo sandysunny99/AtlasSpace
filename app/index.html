@@ -137,6 +137,8 @@ svg.dim .strip:not(.hi):not(.sib):not(.sel){opacity:.16}svg.dim .lk:not(.on){opa
 .pres h4{margin:8px 10px 4px;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
 .pres div[role=option]{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:4px;cursor:pointer;font-size:13px}
 .pres div[role=option] span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* long paths must not squeeze the name to nothing */
+.pres div[role=option] span:nth-child(2){min-width:6em}.pres div[role=option] .path{flex:0 1 auto;max-width:45%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pres div[aria-selected=true]{background:var(--s4);box-shadow:inset 2px 0 0 var(--acc)}
 /* motion: one entrance, then only on state changes */
 @media(prefers-reduced-motion:no-preference){
