@@ -4,7 +4,7 @@ Never opens file contents: os.scandir + DirEntry.stat() read directory metadata 
 so OneDrive cloud-only placeholders are not hydrated. Symlinks/junctions are not followed.
 Usage: python -I scan_universe.py <output_dir> <root> [<root> ...]
 """
-import csv, json, os, stat, sys, time
+import argparse, csv, json, os, stat, time
 from collections import defaultdict
 
 RECALL_ON_DATA_ACCESS = 0x400000
@@ -103,7 +103,14 @@ def scan(roots, outdir):
 
 
 def main():
-    outdir, roots = sys.argv[1], sys.argv[2:]
+    ap = argparse.ArgumentParser(description="Read-only metadata scan of the given folders.")
+    ap.add_argument("output_dir")
+    ap.add_argument("roots", nargs="+", help="folders to scan")
+    a = ap.parse_args()
+    outdir, roots = a.output_dir, [os.path.abspath(r) for r in a.roots]
+    missing = [r for r in roots if not os.path.isdir(r)]
+    if missing:
+        ap.error("not a folder: " + ", ".join(missing))
     os.makedirs(outdir, exist_ok=True)
     t0 = time.time()
     rows, dirs, errors, skipped_links, now = scan(roots, outdir)

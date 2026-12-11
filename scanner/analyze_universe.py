@@ -5,11 +5,21 @@ Reads only scan output, except SHA-256 hashing of same-size duplicate candidates
 Writes only into the output folder.
 Usage: python -I analyze_universe.py <output_dir>
 """
-import csv, hashlib, json, os, re, sys, time
+import argparse, csv, hashlib, json, os, re, time
 from collections import Counter, defaultdict
+from concurrent.futures import ThreadPoolExecutor
 
 BS = "\\"
-OUT = sys.argv[1]
+def _out_dir():
+    ap = argparse.ArgumentParser(description="Classify, hash duplicates and write reports from a scan.")
+    ap.add_argument("output_dir", help="folder written by scan_universe.py")
+    d = ap.parse_args().output_dir
+    if not os.path.isfile(os.path.join(d, "scan_meta.json")):
+        ap.error(f"{d} has no scan_meta.json: run scan_universe.py first")
+    return d
+
+
+OUT = _out_dir() if __name__ == "__main__" else None
 GENERIC = re.compile(r"^(new folder( \(\d+\))?|untitled.*|misc|temp|tmp|new|folder\d*)$", re.I)
 SYSTEM_FILES = {"desktop.ini", "thumbs.db", ".ds_store"}  # never proposed for moving
 TOKEN = re.compile(r"[a-z0-9]{3,}")
@@ -53,10 +63,14 @@ def match(name):
 
 
 def load():
-    meta = json.load(open(os.path.join(OUT, "scan_meta.json"), encoding="utf-8"))
-    folders = json.load(open(os.path.join(OUT, "folder_index.json"), encoding="utf-8"))
+    with open(os.path.join(OUT, "scan_meta.json"), encoding="utf-8") as f:
+        meta = json.load(f)
+    with open(os.path.join(OUT, "folder_index.json"), encoding="utf-8") as f:
+        folders = json.load(f)
     rows = []
-    for r in csv.DictReader(open(os.path.join(OUT, "file_index.csv"), encoding="utf-8")):
+    with open(os.path.join(OUT, "file_index.csv"), encoding="utf-8") as f:
+        index = list(csv.DictReader(f))
+    for r in index:
         for k in ("size", "ctime", "mtime"):
             r[k] = int(r[k])
         for k in ("cloud_only", "sensitive", "in_dev_bundle"):
@@ -104,10 +118,9 @@ def main():
     meta, folders, rows = load()
     cache_path = os.path.join(OUT, "hash_cache.json")
     if os.path.exists(cache_path):
-        HASH_CACHE.update(json.load(open(cache_path, encoding="utf-8")))
+        with open(cache_path, encoding="utf-8") as f:
+            HASH_CACHE.update(json.load(f))
     roots = meta["roots"]
-    scanned_at = meta["scanned_at_unix"]
-    now = scanned_at
     cache = {}
 
     # ---------- classify every file ----------
@@ -147,19 +160,26 @@ def main():
     hashed = hash_err = 0
     hashed_bytes = 0
     by_hash = defaultdict(list)
-    for size, grp in by_size.items():
-        if len(grp) < 2:
-            continue
-        for r in grp:
-            try:
-                r["sha256"] = sha256(os.path.join(r["dir"], r["name"]), r["size"], r["mtime"])
-                hashed += 1; hashed_bytes += size
-                by_hash[r["sha256"]].append(r)
-            except OSError:
+    cands = [r for grp in by_size.values() if len(grp) > 1 for r in grp]
+
+    def hash_one(r):
+        try:
+            return r, sha256(os.path.join(r["dir"], r["name"]), r["size"], r["mtime"])
+        except OSError:
+            return r, None
+    # threads overlap the per-file open cost (antivirus scanning dominates on Windows); results are identical
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for r, h in ex.map(hash_one, cands):
+            if h is None:
                 hash_err += 1
-    json.dump(HASH_CACHE, open(cache_path, "w", encoding="utf-8"))
+                continue
+            r["sha256"] = h
+            hashed += 1; hashed_bytes += r["size"]
+            by_hash[h].append(r)
+    with open(cache_path, "w", encoding="utf-8") as f:
+        json.dump(HASH_CACHE, f)
     dup_groups = []
-    for h, grp in by_hash.items():
+    for grp in by_hash.values():
         if len(grp) > 1:
             gid = f"D{len(dup_groups):04d}"
             grp.sort(key=lambda r: (r["mtime"], len(r["dir"])))
@@ -177,7 +197,7 @@ def main():
         if not r["in_dev_bundle"] and r["size"] > 0:
             by_name[r["name"].lower()].append(r)
     name_groups = []
-    for n, grp in by_name.items():
+    for grp in by_name.values():
         if len(grp) > 1 and len({r.get("sha256") or (r["size"], r["mtime"]) for r in grp}) > 1 and len({r["size"] for r in grp}) > 1:
             name_groups.append({"name": "(sensitive name hidden)" if grp[0]["sensitive"] else grp[0]["name"],
                                 "copies": len(grp), "files": [r["id"] for r in grp][:12]})
@@ -244,8 +264,8 @@ def main():
         # prefer an existing folder in the same root: same sub-area (best name-token overlap), then same area
         stem = lambda text: {t.rstrip("s") for t in TOKEN.findall(text.lower())}
         toks = stem(r["name"])
-        def best(cands):
-            return max(cands, key=lambda t: (len(toks & stem(t["name"])), t["count"]))
+        def best(cands, toks=toks, stem=stem):
+            return max(cands, key=lambda c: (len(toks & stem(c["name"])), c["count"]))
         same = [t for t in tops.values() if t["root"] == r["root"] and t["sub"] == r["sub"]]
         if same:
             dest, why, new = best(same)["path"], f"existing folder for {r['sub']}", False
@@ -338,7 +358,7 @@ def write_outputs(meta, rows, fol, dups, name_groups, proposals, new_folders, em
         cat[r["category"]] += 1; catsz[r["category"]] += r["size"]; area[r["area"]] += 1; areasz[r["area"]] += r["size"]
     total = sum(r["size"] for r in rows)
     dev_n = len(rows) - len(user)
-    L = [f"# Digital Universe report", "", f"Snapshot scanned {ts}. Read-only: nothing was moved, renamed, deleted or edited.", "",
+    L = ["# Digital Universe report", "", f"Snapshot scanned {ts}. Read-only: nothing was moved, renamed, deleted or edited.", "",
          "## Scope", "", "| Root | Files | Size | Cloud-only (not downloaded) |", "|---|--:|--:|--:|"]
     for root in meta["roots"]:
         rr = [r for r in rows if r["root"] == root]
@@ -357,13 +377,13 @@ def write_outputs(meta, rows, fol, dups, name_groups, proposals, new_folders, em
     L += [f"| {f['path']} | {f['count']:,} | {human(f['size'])} | {f['sub'] or '-'} | {'yes' if f['protected'] else 'no'} |" for f in tops]
     L += ["", "## Largest files", "", "| File | Size | Folder |", "|---|--:|---|"]
     L += [f"| {disp(r)} | {human(r['size'])} | {r['dir']} |" for r in sorted(user, key=lambda r: -r["size"])[:25]]
-    L += ["", f"## Exact duplicates", "", f"Hashed {hashed:,} same-size candidates ({human(hashed_bytes)}), {hash_err} unreadable. {len(dups):,} groups, {sum(g['copies'] - 1 for g in dups):,} extra copies, {human(sum(g['wasted'] for g in dups))} reclaimable if you chose to. Nothing was removed. Cloud-only, sensitive and dependency files were not hashed.", "",
+    L += ["", "## Exact duplicates", "", f"Hashed {hashed:,} same-size candidates ({human(hashed_bytes)}), {hash_err} unreadable. {len(dups):,} groups, {sum(g['copies'] - 1 for g in dups):,} extra copies, {human(sum(g['wasted'] for g in dups))} reclaimable if you chose to. Nothing was removed. Cloud-only, sensitive and dependency files were not hashed.", "",
           "| Group | Copies | Size each | Example |", "|---|--:|--:|---|"]
     L += [f"| {g['id']} | {g['copies']} | {human(g['size'])} | {byid[g['files'][0]]['name']} |" for g in dups[:30]]
     L += ["", f"Same name, different content (likely versions, keep): {len(name_groups):,} names. Top: " + ", ".join(f"{g['name']} x{g['copies']}" for g in name_groups[:10]), "",
           "## Same topic in several places (review, no auto-merge)", ""]
     L += [f"- **{t['topic']}**: " + " ; ".join(t["folders"]) for t in split_topics]
-    L += ["", f"## Folders needing attention", "", f"- Empty folders: {len(empty)}" + ("" if not empty else " (e.g. " + "; ".join(f["path"] for f in empty[:8]) + ")"),
+    L += ["", "## Folders needing attention", "", f"- Empty folders: {len(empty)}" + ("" if not empty else " (e.g. " + "; ".join(f["path"] for f in empty[:8]) + ")"),
           f"- Generic names: {len(generic)}" + ("" if not generic else " (" + "; ".join(f["path"] for f in generic[:10]) + ")"), "",
           "## Proposed relocations (virtual only, need your approval)", "",
           f"{len(proposals)} loose files have a confident destination; new folders proposed: " + (", ".join(f"{k} ({v})" for k, v in new_folders.items()) or "none"), "",
@@ -375,7 +395,8 @@ def write_outputs(meta, rows, fol, dups, name_groups, proposals, new_folders, em
           "- Files with sensitive-looking names are listed without their names and never opened.",
           "- OneDrive cloud-only files were not downloaded; they are counted from metadata and not hashed.",
           "- Similar images and near-duplicate documents were not detected (that needs content analysis)."]
-    open(os.path.join(OUT, "REPORT.md"), "w", encoding="utf-8").write("\n".join(L))
+    with open(os.path.join(OUT, "REPORT.md"), "w", encoding="utf-8") as f:
+        f.write("\n".join(L))
 
     # ---------- artifact data ----------
     fid = {}
@@ -414,10 +435,13 @@ def write_outputs(meta, rows, fol, dups, name_groups, proposals, new_folders, em
         if r.get("dup"): add(r, "dup")
     # pending hand-curated batch (not yet approved), names of sensitive files hidden
     byp = {(r["dir"], r["name"]): r for r in rows}
-    mp = os.path.join(OUT, "batch2_manifest.csv")
+    # pending_manifest.csv; batch2_manifest.csv is the prototype's name, still read for old output folders
+    mp = next((p for p in (os.path.join(OUT, n) for n in ("pending_manifest.csv", "batch2_manifest.csv")) if os.path.exists(p)), None)
     pending = []
-    if os.path.exists(mp):
-        for m in csv.DictReader(open(mp, encoding="utf-8")):
+    if mp:
+        with open(mp, encoding="utf-8") as f:
+            curated = list(csv.DictReader(f))
+        for m in curated:
             r = byp.get((m["from_folder"], m["file"]))
             if m["status"].startswith("PROPOSED"):
                 pending.append({"id": m["id"], "n": disp(r) if r else m["file"], "from": m["from_folder"], "to": m["to_folder"],
@@ -435,6 +459,11 @@ def write_outputs(meta, rows, fol, dups, name_groups, proposals, new_folders, em
             agg[k]["folders"].add(r["root"] + BS + r["top"])
     areas = [{"a": a, "sub": s, "files": v["files"], "size": v["size"], "folders": sorted(v["folders"])[:20]} for (a, s), v in agg.items()]
     timeline = Counter(time.strftime("%Y-%m", time.localtime(r["mtime"])) for r in user)
+    moves, log_path = [], os.path.join(OUT, "movement_log.csv")
+    if os.path.exists(log_path):
+        with open(log_path, encoding="utf-8") as f:
+            last = {m["id"]: m for m in csv.DictReader(f) if m["result"].startswith(("moved", "undone"))}
+        moves = [m for m in last.values() if m["result"].startswith("moved")]  # undone moves are not shown
     data = {"scannedAt": meta["scanned_at_unix"], "scannedAtText": ts, "roots": meta["roots"], "totals": {
                 "files": len(rows), "userFiles": len(user), "devFiles": len(rows) - len(user), "folders": len(fol), "bytes": total,
                 "cloud": sum(r["cloud_only"] for r in rows), "sensitive": sum(r["sensitive"] for r in rows), "empty": len(empty),
@@ -446,8 +475,9 @@ def write_outputs(meta, rows, fol, dups, name_groups, proposals, new_folders, em
             "byType": {c: [cat[c], catsz[c]] for c in cat}, "areas": areas, "timeline": sorted(timeline.items()),
             "folders": keep, "files": files, "dups": dups[:400], "versions": name_groups[:60], "splitTopics": split_topics,
             "emptyFolders": [f["path"] for f in empty[:200]], "genericFolders": [f["path"] for f in generic], "pending": pending,
-            "moves": [m for m in (csv.DictReader(open(os.path.join(OUT, "movement_log.csv"), encoding="utf-8")) if os.path.exists(os.path.join(OUT, "movement_log.csv")) else []) if m["result"].startswith("moved")]}
-    json.dump(data, open(os.path.join(OUT, "universe_data.json"), "w", encoding="utf-8"), separators=(",", ":"))
+            "moves": moves}
+    with open(os.path.join(OUT, "universe_data.json"), "w", encoding="utf-8") as f:
+        json.dump(data, f, separators=(",", ":"))
     print(f"score={score} folders_kept={len(keep)} files_kept={len(files)} dups={len(dups)} proposals={len(proposals)} hashed={hashed} ({human(hashed_bytes)}) errs={hash_err}")
 
 
