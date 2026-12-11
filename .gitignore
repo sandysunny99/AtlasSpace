@@ -1,0 +1,19 @@
+# Scan output holds real file paths and names: never commit it
+out/
+scan-output/
+*-scan-output/
+app/data.json
+*.csv
+hash_cache.json
+universe_data.json
+movement_log.csv
+# Python and tooling
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.env.*
+node_modules/
+.DS_Store
+Thumbs.db

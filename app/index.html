@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AtlasSpace — Intelligent Spatial File Management</title>
+<meta name="claude:search" content="A private, read-only snapshot of one laptop's files as a technical research workstation: a radial classification map of categories and folders, a structured folder topology, file explorer, knowledge and project views, storage treemap and sunburst, relationship matrix, organization review, duplicates and timeline. Charcoal surfaces, one orange accent, monospaced labels. Similar to an asset intelligence console or disk analyzer.">
+<style>
+/* ATLAS 4.0 design tokens. One charcoal ramp, one orange accent used only for selection and
+   highlighted relationships, category tones kept muted. Plex Sans for text, Plex Mono for paths,
+   numbers and annotations (local fonts if installed, system fallbacks otherwise: no font request). */
+:root{color-scheme:dark;
+--bg:#0D0F11;--s1:#131517;--s2:#191C1F;--s3:#202327;--s4:#292D32;--line:#2B2E33;--line2:#373B40;
+--ink:#E7E8EA;--dim:#A2A6AD;--mute:#7D838C;--acc:#E89A62;--acc2:#B97649;--ok:#81AC96;--warn:#D5B477;--bad:#D77979;
+--sans:"IBM Plex Sans","Segoe UI Variable","Segoe UI",system-ui,sans-serif;
+--mono:"IBM Plex Mono","Cascadia Mono",ui-monospace,Consolas,monospace;
+--r:6px;--t1:.1s;--t2:.15s;--t3:.24s;--t4:.45s;--ease:cubic-bezier(.2,.7,.2,1)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:clip}
+body{background:var(--bg);color:var(--ink);font:13.5px/1.5 var(--sans)}
+h1,h2,h3{margin:0;font-weight:500;line-height:1.25}h1{font-size:24px;letter-spacing:-.01em}h2{font-size:15px}h3{font-size:13px;color:var(--dim);margin-bottom:8px}
+.eyebrow,.lab{font:500 11px/1.4 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+button,select,input{font:inherit;color:var(--ink);background:var(--s2);border:1px solid var(--line);border-radius:var(--r);min-height:30px;padding:3px 10px;transition:background-color var(--t2),border-color var(--t2),color var(--t2)}
+button{cursor:pointer;color:var(--dim)}button:hover{background:var(--s4);color:var(--ink)}
+button[aria-pressed=true],button[aria-selected=true]{background:var(--s3);color:var(--ink);border-color:var(--line2);box-shadow:inset 0 -2px 0 var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select{font-size:14px}
+.ico{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.path,.mono{font-family:var(--mono);font-size:12px;color:var(--dim);overflow-wrap:anywhere}
+.mute{color:var(--mute)}.num{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* shell */
+.app{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:48px minmax(0,1fr) 26px;height:100dvh}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:12px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--s1)}
+.brand{display:flex;align-items:center;gap:10px;white-space:nowrap}.brand b{font:600 14px var(--mono);letter-spacing:.22em}.brand span{color:var(--mute);font-size:12.5px}
+.brand svg{width:18px;height:18px;stroke:var(--acc);fill:none;stroke-width:1.5}
+.search{display:flex;white-space:nowrap;overflow:hidden;align-items:center;gap:8px;flex:1 1 200px;max-width:400px;margin-left:12px;color:var(--mute);background:var(--bg)}
+.search .lbl{overflow:hidden;text-overflow:ellipsis}kbd{flex:none;margin-left:auto;font:11px var(--mono);border:1px solid var(--line);border-radius:4px;padding:0 5px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r);padding:2px;gap:2px;background:var(--bg)}.seg button{border:0;min-height:26px;background:none}
+.chip{font:11.5px var(--mono);color:var(--mute);white-space:nowrap;display:flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+.chip i{width:6px;height:6px;border-radius:50%;background:var(--warn);display:inline-block}
+#menuBtn{display:none}
+.nav{width:214px;border-right:1px solid var(--line);background:var(--s1);overflow:auto;padding:10px 8px;display:flex;flex-direction:column;gap:14px}
+.nav.rail{width:52px}.nav.rail .lbl,.nav.rail .grp{display:none}
+.grp{font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding:0 8px 4px}
+.nav a{display:flex;align-items:center;gap:10px;padding:0 8px;height:30px;border-radius:var(--r);color:var(--dim);text-decoration:none;cursor:pointer;font-size:13px;transition:background-color var(--t2),color var(--t2)}
+.nav a:hover{background:var(--s2);color:var(--ink)}.nav a[aria-current=page]{background:rgba(232,154,98,.1);color:var(--acc)}
+.nav .foot{margin-top:auto}
+.main{display:flex;flex-direction:column;min-height:0;position:relative}
+.bar2{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 16px;border-bottom:1px solid var(--line);min-height:41px}
+.crumbs{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font:12.5px var(--mono)}.crumbs button{border:0;background:none;min-height:26px;padding:2px 6px;box-shadow:none}.crumbs button:last-child{color:var(--ink)}.crumbs i{color:var(--mute);font-style:normal}
+.view{flex:1;overflow:auto;padding:20px 24px 32px;display:none}.view.on{display:block}
+#v-atlas.on{display:flex;flex-direction:column;padding-bottom:12px}
+.insp{position:relative;width:330px;border-left:1px solid var(--line);background:var(--s1);display:flex;flex-direction:column;min-height:0}
+.insp[hidden]{display:none}
+.insp header{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}.insp header h2{font-size:14px;flex:1;overflow-wrap:anywhere}
+.insp .body{overflow:auto;padding:12px 14px 24px;flex:1}
+.grip{position:absolute;left:-3px;top:0;bottom:0;width:6px;cursor:ew-resize;z-index:2}.grip:hover,.grip:focus-visible{background:var(--line2)}
+.status{grid-column:1/-1;display:flex;gap:16px;align-items:center;padding:0 14px;border-top:1px solid var(--line);background:var(--s1);font:11px var(--mono);color:var(--mute);white-space:nowrap;overflow:hidden}
+.status>span{flex:none}.status b{font-weight:500;color:var(--dim)}
+/* content primitives */
+.ph{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:18px}.ph p{margin:4px 0 0;color:var(--dim);max-width:70ch}
+.panel{border:1px solid var(--line);border-radius:var(--r);background:var(--s1);padding:14px 16px}.panel>h2{margin-bottom:10px;display:flex;justify-content:space-between;align-items:baseline}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px;margin-top:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));border:1px solid var(--line);border-radius:var(--r);background:var(--s1)}
+.kpis>*{padding:12px 16px;border-right:1px solid var(--line);text-align:left;border-radius:0;border-top:0;border-bottom:0;border-left:0;background:none;display:block;min-height:0}.kpis>*:last-child{border-right:0}
+.kpis b{display:block;font:500 22px var(--mono);color:var(--ink);margin-top:4px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:12px 0;font-size:12.5px}dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--dim);margin:0 10px 4px 0}.tag svg{width:11px;height:11px}
+.list{list-style:none;margin:6px 0;padding:0;font-size:13px}.list li{display:flex;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line);cursor:pointer;transition:background-color var(--t1)}.list li:hover{background:var(--s2)}
+.list li>span:first-of-type{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.list li[aria-current=true]{background:var(--s3);box-shadow:inset 2px 0 0 var(--acc)}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.mbar{display:grid;grid-template-columns:9em minmax(0,1fr) 5em;gap:8px;align-items:center;font-size:12px;color:var(--dim);margin:4px 0}.mbar i{height:4px;display:block;border-radius:0 1px 1px 0}
+.stack{display:flex;height:10px;overflow:hidden;margin:8px 0;border-radius:2px}.stack i{display:block;height:100%;border-right:1px solid var(--bg)}
+.keys{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--dim)}.keys span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:1px;background:var(--c);margin-right:6px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+td.r,th.r{text-align:right;white-space:nowrap}td.r{font-family:var(--mono);font-size:12px}
+th button{border:0;background:none;padding:0;min-height:0;color:inherit;font:inherit;box-shadow:none;text-transform:inherit;letter-spacing:inherit}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--s2)}
+.scroll{overflow-x:auto}
+.tbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;align-items:center}
+.note{font-size:12px;color:var(--mute)}
+.sec{margin:24px 0 0}.sec>h2{margin-bottom:10px}
+.mini{min-height:24px;padding:0 8px;font-size:12px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.sw{display:inline-block;width:8px;height:8px;border-radius:1px;flex:none}
+label{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--dim)}
+input[type=checkbox]{min-height:0;width:15px;height:15px;accent-color:var(--acc)}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:var(--dim);font-family:var(--mono)}
+.tip{position:absolute;pointer-events:none;background:var(--s3);border:1px solid var(--line2);border-radius:4px;padding:5px 8px;font-size:12px;max-width:320px;display:none;z-index:20}
+/* explorer, tables */
+.ex{display:grid;grid-template-columns:minmax(220px,32%) minmax(0,1fr);gap:16px;height:100%}.ex>div{overflow:auto;min-height:0}
+.tree ul{list-style:none;margin:0;padding-left:14px;border-left:1px solid var(--line)}.tree>ul{padding-left:0;border:0}
+.tree .row{display:flex;gap:6px;align-items:center;padding:2px 6px;border-radius:4px;cursor:pointer;min-height:28px;font-size:12.5px}
+.tree .row:hover{background:var(--s2)}.tree .row[aria-current=true]{background:var(--s3);box-shadow:inset 2px 0 0 var(--acc)}
+.tree .tw{width:12px;color:var(--mute)}.tree .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.vt{height:calc(100dvh - 250px);min-height:300px;overflow:auto;border-top:1px solid var(--line)}
+.vt table{table-layout:fixed}.vt td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:34px;padding-block:0;vertical-align:middle}
+.vt thead th{position:sticky;top:0;background:var(--bg);z-index:1}
+.side{display:grid;grid-template-columns:minmax(210px,260px) minmax(0,1fr);gap:20px;height:100%}.side>div{overflow:auto;min-height:0}
+/* atlas */
+.atl{position:relative;flex:1;min-height:380px;overflow:hidden;border:1px solid var(--line);border-radius:var(--r);background:#0D0F11}
+.atl svg{display:block;width:100%;height:100%}
+.strip{stroke-linecap:butt;cursor:pointer;transition:opacity var(--t2),stroke var(--t2)}
+.strip.sel,.strip.hi{stroke:var(--acc)}
+.sarc{cursor:pointer;transition:opacity var(--t2),stroke var(--t2)}.sarc.hi,.sarc.sel{stroke:var(--acc)}
+.lk{fill:none;stroke:var(--dim);transition:opacity var(--t2),stroke var(--t2)}.lk.faint{opacity:0!important}.lk.faint.on{opacity:.9!important}.lk.on{stroke:var(--acc);opacity:.9!important}
+.al{font:12px var(--sans);fill:var(--dim);transition:opacity var(--t2)}.al.sec{font-weight:500;fill:var(--ink);cursor:pointer}.al.hi{fill:var(--acc)}
+.ctr{font:11px var(--mono);fill:var(--mute);letter-spacing:.06em}.ctr.b{font:500 13px var(--sans);fill:var(--ink);letter-spacing:0}
+svg.dim .strip:not(.hi):not(.sib):not(.sel){opacity:.16}svg.dim .lk:not(.on){opacity:.04!important}svg.dim .al:not(.hi){opacity:.35}svg.dim .sarc:not(.hi){opacity:.3}
+.anim .strip{stroke-dasharray:var(--l) 9999;animation:draw var(--t4) var(--ease) var(--d) both}
+.anim .lk{stroke-dasharray:1;animation:draw2 .6s var(--ease) .35s both}
+.anim .al{animation:fade .3s ease .3s both}
+@keyframes draw{from{stroke-dashoffset:var(--l)}}@keyframes draw2{from{stroke-dashoffset:1}}
+.tn rect{fill:var(--s2);stroke:var(--line2);transition:stroke var(--t2),fill var(--t2)}.tn{cursor:pointer}.tn:hover rect{fill:var(--s3)}.tn.sel rect{stroke:var(--acc)}
+.tn text{font:12px var(--sans);fill:var(--ink)}.tn text.s{font:11px var(--mono);fill:var(--mute)}.tl{fill:none;stroke:var(--line2)}
+.anim .tn.nw{animation:fade var(--t3) ease both}
+.sb path{cursor:pointer;stroke:var(--bg);stroke-width:1;transition:opacity var(--t2)}.sb path:hover{opacity:.8}
+#tm{position:relative;height:500px}#tm div{position:absolute;overflow:hidden;border:1px solid var(--bg);font-size:12px;padding:4px 6px;cursor:pointer;color:#111315;line-height:1.3}#tm div:hover{filter:brightness(1.1)}#tm b{font-weight:600}
+.mx td,.mx th{padding:0;border:1px solid var(--bg);text-align:center;font:11px var(--mono)}.mx td{width:26px;height:26px;cursor:pointer}.mx td.d{background:var(--s3);color:var(--mute)}
+.mx th.v{writing-mode:vertical-rl;transform:rotate(180deg);height:150px;padding:4px 0;text-transform:none;letter-spacing:0;font:11px var(--sans);color:var(--dim)}.mx th.h{text-align:right;padding-right:8px;white-space:nowrap;text-transform:none;letter-spacing:0;font:12px var(--sans);color:var(--dim)}
+.mx td:hover{outline:1px solid var(--acc)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:var(--r);background:var(--s1);padding:12px 14px;cursor:pointer;transition:border-color var(--t2)}.card:hover{border-color:var(--line2)}.card[aria-current=true]{border-color:var(--acc)}
+.card h3{color:var(--ink);font-size:13.5px;margin:0 0 2px}
+.bars{display:flex;align-items:flex-end;gap:2px;height:170px;border-bottom:1px solid var(--line)}.bars i{flex:1;background:var(--s4);min-height:1px;cursor:pointer;transition:background-color var(--t1)}.bars i:hover,.bars i[aria-current=true]{background:var(--acc)}
+.ask{max-width:780px}.ask form{display:flex;gap:8px}.ask input{flex:1}.ans{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.chips button{font-size:12px;min-height:26px}
+/* palette + dialog */
+.pal{position:fixed;inset:0;background:rgba(5,6,7,.6);display:grid;place-items:start center;padding-top:12vh;z-index:50}
+.pal[hidden]{display:none}
+.pbox{width:min(640px,92vw);background:var(--s2);border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.pbox input{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:46px;padding:0 16px;background:none}
+.pres{max-height:56vh;overflow:auto;padding:6px}
+.pres h4{margin:8px 10px 4px;font:500 10.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.pres div[role=option]{display:flex;gap:10px;align-items:center;padding:7px 10px;border-radius:4px;cursor:pointer;font-size:13px}
+.pres div[role=option] span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pres div[aria-selected=true]{background:var(--s4);box-shadow:inset 2px 0 0 var(--acc)}
+/* motion: one entrance, then only on state changes */
+@media(prefers-reduced-motion:no-preference){
+ html:not(.nomotion) .boot .nav,html:not(.nomotion) .boot .top{animation:fade .3s ease both}
+ html:not(.nomotion) .boot .main{animation:rise .35s var(--ease) .1s both}
+ html:not(.nomotion) .insp:not([hidden]){animation:slide var(--t3) var(--ease)}
+ html:not(.nomotion) .view.on{animation:fade .2s ease}
+ html:not(.nomotion) .pal:not([hidden]) .pbox{animation:pop .14s var(--ease)}}
+@media(prefers-reduced-motion:reduce){.anim *{animation:none!important}}
+html.nomotion .anim *{animation:none!important}
+@keyframes slide{from{transform:translateX(10px);opacity:0}}@keyframes fade{from{opacity:0}}@keyframes rise{from{opacity:0;transform:translateY(6px)}}@keyframes pop{from{opacity:0;transform:scale(.98)}}
+@media(max-width:1180px){.status span.hideS{display:none}}
+@media(max-width:1320px){.brand span{display:none}}
+.view.on.flexv{display:flex;flex-direction:column;padding-bottom:12px}#v-knowledge .side{height:calc(100% - 46px)}
+.atl canvas.gl{display:block;width:100%;height:100%;outline:none;touch-action:none;cursor:grab}.atl canvas.gl.drag{cursor:grabbing}.atl canvas.gl:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.atl:fullscreen{background:var(--bg)}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.labels span{position:absolute;left:0;top:0;font:12px/17px var(--sans);color:var(--ink);white-space:nowrap;padding:1px 6px;border-radius:3px;background:rgba(13,15,17,.78);border:1px solid rgba(55,59,64,.7)}
+.labels span.m{color:var(--dim);background:rgba(13,15,17,.6);border-color:transparent}.labels span.sel{color:#15171A;background:var(--acc);border-color:var(--acc)}.labels span.lv{font:500 11px/17px var(--mono);letter-spacing:.04em;color:var(--dim)}
+.labels span i{font:11px var(--mono);color:var(--mute);font-style:normal;margin-left:8px}.labels span.sel i{color:#3a2a1e}
+.glmsg{position:absolute;right:10px;bottom:8px;font:10.5px var(--mono);color:var(--mute);pointer-events:none}
+.vmenu{position:relative}.vmenu summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;min-height:30px;padding:3px 10px;border:1px solid var(--line);border-radius:var(--r);background:var(--s2);color:var(--dim)}.vmenu summary::-webkit-details-marker{display:none}
+.vmenu[open] summary{color:var(--ink);border-color:var(--line2)}.vpanel{position:absolute;right:0;top:36px;z-index:25;background:var(--s2);border:1px solid var(--line2);border-radius:6px;padding:12px 14px;display:grid;gap:9px;width:290px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.vpanel label{font-size:12.5px}.vpanel select{min-height:26px;font-size:12.5px;padding:0 6px}
+@media(max-width:900px){
+ .app{grid-template-columns:minmax(0,1fr)}.nav{position:fixed;left:0;top:48px;bottom:26px;z-index:30;display:none}.nav.open{display:flex}
+ #menuBtn{display:inline-flex}.brand span,.chip.hideS{display:none}.search{margin-left:0}
+ .insp{position:fixed;right:0;top:48px;bottom:26px;z-index:30;width:min(360px,92vw);box-shadow:-8px 0 24px rgba(0,0,0,.5)}.grip{display:none}
+ .ex,.side{grid-template-columns:1fr;height:auto}.view{padding:14px}
+}
+@media(max-width:560px){.seg button{padding:3px 8px}.search .lbl,.search kbd{display:none}.search{flex:none}.kpis b{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="app boot" id="app">
+ <header class="top">
+  <button id="menuBtn" aria-label="Open navigation" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <div class="brand"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/></svg><b>AtlasSpace</b><span>Personal Digital Intelligence</span></div>
+  <button class="search" id="openPal" aria-label="Search everything (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="lbl">Search files, folders, topics</span><kbd>Ctrl K</kbd></button>
+  <div class="seg" role="group" aria-label="Organization view"><button id="vCur" aria-pressed="true">Current</button><button id="vPro" aria-pressed="false">Proposed</button></div>
+  <span class="chip hideS" id="snap">Loading…</span>
+  <span class="chip hideS"><svg class="ico" style="width:12px;height:12px" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Read-only</span>
+  <button id="setBtn" aria-label="Settings" style="margin-left:auto"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button>
+ </header>
+ <nav class="nav" id="nav" aria-label="Workspace">
+  <div id="navModes" style="display:flex;flex-direction:column;gap:14px"></div>
+  <div class="foot"><a id="railBtn" aria-label="Collapse sidebar"><svg class="ico" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg><span class="lbl">Collapse sidebar</span></a></div>
+ </nav>
+ <main class="main" id="main">
+  <div class="bar2"><nav class="crumbs" id="crumbs" aria-label="Location"></nav><span class="mute num" id="lvl" style="margin-left:auto"></span></div>
+  <div class="load" id="load">Loading the file index…</div>
+  <div id="views" style="display:contents"></div>
+ </main>
+ <aside class="insp" id="insp" hidden aria-label="Details">
+  <div class="grip" id="grip" role="separator" aria-orientation="vertical" aria-label="Resize details panel" tabindex="0"></div>
+  <header><h2 id="iTitle"></h2><button id="iClose" aria-label="Close details (Escape)"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div class="body" id="iBody"></div>
+ </aside>
+ <footer class="status" id="status">Loading…</footer>
+</div>
+<div class="pal" id="setDlg" hidden role="dialog" aria-modal="true" aria-label="Settings">
+ <form class="pbox" id="setForm" style="padding:16px 20px;display:grid;gap:14px">
+  <h2>Settings</h2>
+  <label>Default metric in the Asset Atlas <select id="sMet"><option value="files">Files</option><option value="size">Storage</option></select></label>
+  <label><input type="checkbox" id="sM"> Motion (reveals and transitions)</label>
+  <label><input type="checkbox" id="sL"> Strip labels in the Asset Atlas</label>
+  <p class="note" id="sInfo"></p>
+  <p class="note">Settings, collections, bookmarks and review decisions are kept in this browser only. They never touch your files.</p>
+  <div class="acts"><button type="submit">Done</button></div>
+ </form>
+</div>
+<div class="pal" id="pal" hidden role="dialog" aria-modal="true" aria-label="Search">
+ <div class="pbox"><input id="pq" placeholder="Search files, folders, topics, .extensions…" aria-label="Search" role="combobox" aria-expanded="true" aria-controls="pres" autocomplete="off"><div class="pres" id="pres" role="listbox"></div></div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const B=n=>{const u=['B','KiB','MiB','GiB','TiB'];let i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(n<10?1:0):n)+' '+u[i]};
+const N=n=>Number(n).toLocaleString();
+const day=t=>new Date(t*1000).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+const short=p=>p.replace(/^C:\\Users\\[^\\]+\\/,'');
+const parentPath=p=>p.slice(0,p.lastIndexOf('\\'));
+const AC={Education:'#8FA7C4',Professional:'#A99CC4',Technology:'#8DB5A3',Personal:'#C8AF88',Multimedia:'#C29AAB',Other:'#8E949C','Needs review':'#D5B477'};
+const TC={Documents:'#8FA7C4',Images:'#C29AAB',Video:'#B89090',Audio:'#C4B07E',Archives:'#8E949C',Installers:'#C39C7C',Code:'#8DB5A3','3D & Design':'#A99CC4','Data & Models':'#93B89F',Other:'#7F858D'};
+const ROOTC={Downloads:'#8FA7C4','OneDrive\\Desktop':'#A99CC4','OneDrive\\Documents':'#8DB5A3',OneDrive:'#C8AF88',Videos:'#C29AAB'};
+const IC={overview:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+ atlas:'<circle cx="12" cy="12" r="3"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5M5 5l3.5 3.5M15.5 15.5 19 19M5 19l3.5-3.5M15.5 8.5 19 5"/>',
+ explorer:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+ knowledge:'<path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M8 7h7M8 11h5"/>',
+ projects:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+ collections:'<path d="M4 7h16M4 12h16M4 17h10"/><circle cx="18" cy="17" r="2"/>',
+ relations:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+ storage:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+ review:'<path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/>',
+ dups:'<rect x="4" y="4" width="11" height="11" rx="2"/><rect x="9" y="9" width="11" height="11" rx="2"/>',
+ timeline:'<path d="M3 12h18M7 8v8M12 5v14M17 9v6"/>',
+ ask:'<path d="M4 5h16v11H9l-5 4z"/>',
+ sources:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+ scans:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ selftest:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8 12 3 3 5-6"/>',
+ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'};
+const icon=k=>`<svg class="ico" viewBox="0 0 24 24">${IC[k]}</svg>`;
+const MODES=[['overview','Overview'],['atlas','Asset Atlas'],['explorer','File Explorer'],['knowledge','Knowledge Explorer'],['projects','Projects'],['collections','Smart Collections'],
+ ['relations','Relationship Analysis'],['storage','Storage Intelligence'],['review','Organization Review'],['dups','Duplicate Analysis'],['timeline','Activity Timeline'],['ask','ATLAS Copilot'],
+ ['sources','Data Sources'],['scans','Scan History'],['selftest','Self-test']];
+const ML=Object.fromEntries(MODES);
+const NAVG=[['Workspace',['overview','atlas','explorer','knowledge','projects','collections']],['Intelligence',['relations','storage','review','dups','timeline','ask']],['System',['sources','scans','selftest']]];
+const OLD={universe:'atlas',galaxy:'atlas',graph:'knowledge'};
+const reduceOS=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let D,KIDS=[],FILES=[],PIDX={},FBYID={},view='cur',mode='atlas',chain=[],sel=null;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem('atlas.'+k))??d}catch{return d}},set(k,v){try{localStorage.setItem('atlas.'+k,JSON.stringify(v))}catch{}}};
+const SET=Object.assign({metric:'files',motion:true,labels:true,grid:true,height:'uniform',quality:'balanced'},store.get('settings',{}));
+const motionOn=()=>!reduceOS&&SET.motion;
+const applyMotion=()=>document.documentElement.classList.toggle('nomotion',!SET.motion);applyMotion();
+
+/* ---------- load ---------- */
+(async()=>{try{const r=await fetch('data.json');if(!r.ok)throw new Error('HTTP '+r.status);const rd=r.body.getReader(),parts=[];let got=0;
+ for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('#load').textContent='Loading the file index… '+B(got)}
+ D=JSON.parse(await new Blob(parts).text());init()}catch(e){$('#load').textContent='Could not load the index: '+e.message}})();
+
+function domCat(c){let b='Other',m=-1;for(const k in c)if(c[k]>m){m=c[k];b=k}return b}
+let TOPICS={},AIDX=new Map(),REL=[],PROJ=[];
+function init(){
+ $('#load').remove();
+ D.folders.forEach((f,i)=>{PIDX[f.path]=i;if(f.p!=null)(KIDS[f.p]=KIDS[f.p]||[]).push(i)});
+ KIDS.forEach(k=>k&&k.sort((a,b)=>D.folders[b].s-D.folders[a].s));
+ D.files.forEach(o=>{(FILES[o.f]=FILES[o.f]||[]).push(o);FBYID[o.id]=o});FILES.forEach(l=>l&&l.sort((a,b)=>b.s-a.s));
+ validate();
+ for(const o of D.files)o._l=o.n.toLowerCase();for(const f of D.folders)f._l=f.n.toLowerCase();
+ for(const t of D.splitTopics)for(const p of t.folders)(TOPICS[p]=TOPICS[p]||[]).push(t.topic);
+ // relationship between two sub-areas: how many parent folders hold folders of both
+ // a top-level location (Downloads, Desktop…) is not a meaningful shared parent, so it is left out
+ const RS=new Set(D.roots);D.areas.forEach((a,i)=>{AIDX.set(a,i);a._par=new Set(a.folders.map(parentPath).filter(p=>!RS.has(p)))});
+ REL=D.areas.map(a=>D.areas.map(b=>a===b?a.folders.length:[...a._par].filter(p=>b._par.has(p)).length));
+ PROJ=D.areas.filter(a=>/Projects|Case studies/.test(a.sub)).flatMap(a=>a.folders.map(p=>PIDX[p]).filter(i=>i!=null));
+ $('#snap').innerHTML=`<i></i>Snapshot · ${esc(D.scannedAtText.replace(/ [A-Z][a-z]+ [A-Z][a-z]+ Time$/,''))} · not live`;$('#snap').title='Scanned '+D.scannedAtText+'. This page is not connected to the laptop.';
+ $('#navModes').innerHTML=NAVG.map(([g,ks])=>`<div><div class="grp">${g}</div>${ks.map(k=>`<a data-mode="${k}" href="#${k}">${icon(k)}<span class="lbl">${ML[k]}</span></a>`).join('')}${g==='System'?`<a data-act="settings" href="#settings">${icon('settings')}<span class="lbl">Settings</span></a>`:''}</div>`).join('');
+ $('#views').innerHTML=MODES.map(([k,l])=>`<section class="view" id="v-${k}" aria-label="${l}"></section>`).join('');
+ bind();setView('cur',true);
+ const route=()=>{let h=location.hash.slice(1);h=OLD[h]||h;if(h==='settings'){openSettings(true);return}if(h!==mode||!$('#v-'+h)?.classList.contains('on'))setMode(ML[h]?h:'atlas')};route();addEventListener('hashchange',route);
+ setTimeout(()=>$('#app').classList.remove('boot'),900);
+}
+
+/* ---------- node model: one index, two views ---------- */
+const sumS=a=>a.reduce((t,x)=>t+(x.s??x.size),0);
+function fileNode(o){return{key:'f'+o.id,label:o.n,kind:'file',s:o.s,c:1,color:TC[o.t]||TC.Other,file:o,flag:o.st==='loose'||!!o.dup}}
+function groupFiles(list,base){
+ if(list.length<=16)return list.map(fileNode);
+ const by={};for(const o of list)(by[o.t]=by[o.t]||[]).push(o);
+ return Object.entries(by).map(([t,fs])=>({key:base+'c'+t,label:`${fs.length} ${t.toLowerCase()} file${fs.length>1?'s':''}`,kind:'cluster',s:sumS(fs),c:fs.length,color:TC[t]||TC.Other,files:fs,kids:()=>fs.map(fileNode)}));
+}
+function folderNode(i,kind){const f=D.folders[i];return{key:(kind==='ref'?'r':'d')+i,label:f.d===0?short(f.path):f.n,kind:kind||(f.d===0?'root':'folder'),s:f.s,c:f.c,
+ color:f.d===0?(ROOTC[short(f.path)]||'#8E949C'):f.a?AC[f.a]:(TC[domCat(f.cats)]||TC.Other),fi:i,prot:f.pr,flag:f.g||(f.c===0&&f.d>0),
+ kids:()=>[...(KIDS[i]||[]).map(k=>folderNode(k)),...groupFiles(FILES[i]||[],'d'+i)]}}
+function curRoot(){return{key:'L',label:'All locations',kind:'laptop',s:D.totals.bytes,c:D.totals.files,color:'#E7E8EA',kids:()=>D.folders.map((f,i)=>[f,i]).filter(([f])=>f.d===0).map(([,i])=>folderNode(i))}}
+function subNode(a,x,loose){return{key:'S'+x.sub,label:x.sub,kind:'sub',s:x.size,c:x.files,color:AC[a]||TC.Other,info:x,area:a,kids:()=>{
+  const out=[],lz=loose[a+'|'+x.sub]||[],dest={};for(const o of lz)(dest[o.dest||'']=dest[o.dest||'']||[]).push(o);
+  for(const [d,fs] of Object.entries(dest)){const ex=PIDX[d]!=null;out.push({key:'v'+d,label:d?(d.split('\\').pop()+(ex?'':' (proposed)')):'Loose, left as is',kind:d&&!ex?'virtual':'group',dest:d,s:sumS(fs),c:fs.length,color:AC[a]||TC.Other,flag:true,kids:()=>fs.map(fileNode)})}
+  for(const p of x.folders)if(PIDX[p]!=null)out.push(folderNode(PIDX[p],'ref'));return out}}}
+function areaNode(a,subs,loose){return{key:'A'+a,label:a,kind:'area',s:sumS(subs),c:subs.reduce((t,x)=>t+x.files,0),color:AC[a]||TC.Other,area:a,kids:()=>[...subs].sort((x,y)=>y.size-x.size).map(x=>subNode(a,x,loose))}}
+let LOOSE=null;
+function proRoot(){const by={};for(const a of D.areas)(by[a.a]=by[a.a]||[]).push(a);if(!LOOSE){LOOSE={};for(const o of D.files)if(o.st==='loose')(LOOSE[o.a+'|'+o.sub]=LOOSE[o.a+'|'+o.sub]||[]).push(o)}
+ return{key:'P',label:'All categories',kind:'laptop',s:sumS(D.areas),c:D.areas.reduce((t,x)=>t+x.files,0),color:'#E7E8EA',kids:()=>Object.entries(by).sort((a,b)=>sumS(b[1])-sumS(a[1])).map(([a,s])=>areaNode(a,s,LOOSE))}}
+const LIMIT=28;
+function kidsOf(n){if(!n.kids)return[];if(n._k)return n._k;let ks=n.kids().filter(k=>k.s>0||k.kind==='virtual');ks.sort((a,b)=>b.s-a.s);
+ if(ks.length>LIMIT){const rest=ks.slice(LIMIT-1);ks=ks.slice(0,LIMIT-1);ks.push({key:n.key+'+',label:`${N(rest.length)} smaller items`,kind:'more',s:sumS(rest),c:rest.reduce((t,x)=>t+(x.c||0),0),color:'#5A5F66',items:rest})}
+ return n._k=ks}
+const rootNode=()=>view==='cur'?curRoot():proRoot();
+const drillable=n=>!!n.kids&&!['file','more'].includes(n.kind);
+
+/* ---------- Asset Atlas: radial classification map ---------- */
+// Sectors = children of the focused item; strips = their children. Strip length is one metric, square-root scaled.
+const metricV=n=>SET.metric==='size'?n.s:(n.c||0);
+let ATAB='landscape',AT={strips:[],secs:[],links:[],placed:[]},lastAnim='';
+function radialLayout(F,w,h){
+ const S=Math.min(w,h),cx=w/2,cy=h/2,secs=kidsOf(F),strips=[];
+ secs.forEach((s,si)=>{s.parent=F;const ks=s.kind==='more'?s.items.slice(0,LIMIT):drillable(s)?kidsOf(s):[];const L=ks.length?ks:[s];L.forEach(k=>{if(k!==s)k.parent=s.kind==='more'?F:s;strips.push({n:k,si,self:k===s})})});
+ const gap=secs.length>1?Math.min(.05,1.2/secs.length):0,slot=(2*Math.PI-gap*secs.length)/Math.max(1,strips.length);
+ let a=-Math.PI/2,cur=-1;const secA=[];
+ for(const st of strips){if(st.si!==cur){if(cur>=0)secA[cur][1]=a;a+=gap/2;cur=st.si;secA[cur]=[a,a]}st.a=a+slot/2;a+=slot;if(strips[strips.indexOf(st)+1]?.si!==st.si)a+=gap/2}
+ if(cur>=0)secA[cur][1]=a-gap/2;
+ const Rin=S*.13,Lmax=S*.23,RL=Rin+Lmax+16,vmax=Math.max(1,...strips.map(t=>metricV(t.n)));
+ const sw=Math.max(1.2,Math.min(11,slot*Rin*.7));
+ for(const t of strips){t.v=metricV(t.n);t.len=2+(Lmax-2)*Math.sqrt(t.v/vmax);t.r0=Rin;t.r1=Rin+t.len}
+ // relationships between visible strips: same topic in several folders, or sub-areas sharing parent folders
+ const links=[],byTopic={};
+ strips.forEach((t,i)=>{const f=t.n.fi!=null?D.folders[t.n.fi]:null;if(f)for(const tp of TOPICS[f.path]||[])(byTopic[tp]=byTopic[tp]||[]).push(i)});
+ for(const [tp,is] of Object.entries(byTopic))for(let x=0;x<is.length;x++)for(let y=x+1;y<is.length;y++)links.push([is[x],is[y],'Same topic: '+tp,1]);
+ const subs=strips.map((t,i)=>[t,i]).filter(([t])=>t.n.kind==='sub');
+ for(let x=0;x<subs.length;x++)for(let y=x+1;y<subs.length;y++){const v=REL[AIDX.get(subs[x][0].n.info)][AIDX.get(subs[y][0].n.info)];if(v)links.push([subs[x][1],subs[y][1],`${v} shared parent folder${v>1?'s':''}`,v])}
+ // labels: sectors first, then strips, by value; anything that would overlap or leave the box is dropped
+ const cands=[],P=(r,an)=>[cx+Math.cos(an)*r,cy+Math.sin(an)*r];
+ secs.forEach((s,si)=>{if(!secA[si])return;const an=(secA[si][0]+secA[si][1])/2;cands.push({k:'s',si,t:s.label,an,p:1e15+metricV(s)+(sel&&sel.key===s.key?1e16:0),fs:12.5,cw:7})});
+ if(SET.labels&&strips.length<=60)strips.forEach((t,i)=>{if(t.self)return;cands.push({k:'t',i,t:t.n.label,an:t.a,p:t.v+(sel&&sel.key===t.n.key?1e16:0),fs:11.5,cw:6.3})});
+ const placed=[],labels=[];
+ for(const c of cands.sort((a,b)=>b.p-a.p)){const cs=Math.cos(c.an),sn=Math.sin(c.an),anc=cs>.2?'start':cs<-.2?'end':'middle',[x,y0]=P(RL,c.an),y=y0+(anc==='middle'?(sn>0?8:-8):0);
+  for(const tt of [c.t,c.t.length>22?c.t.slice(0,20)+'…':null]){if(!tt)continue;const bw=tt.length*c.cw+4,bh=c.fs+4,x0=anc==='start'?x:anc==='end'?x-bw:x-bw/2,b=[x0,y-bh/2,x0+bw,y+bh/2];
+   if(b[0]<2||b[2]>w-2||b[1]<2||b[3]>h-2)continue;if(placed.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]))continue;placed.push(b);labels.push({...c,t:tt,x,y,anc});break}}
+ return {F,secs,strips,secA,links,labels,placed,cx,cy,Rin,Lmax,RL,sw,vmax,w,h}
+}
+function arcPath(cx,cy,r,a0,a1){const p=a=>[cx+Math.cos(a)*r,cy+Math.sin(a)*r],[x0,y0]=p(a0),[x1,y1]=p(a1);return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`}
+function radial(){
+ const host=$('#atl'),w=host.clientWidth||900,h=host.clientHeight||560,F=chain.at(-1);
+ if(!kidsOf(F).length){host.innerHTML='<p class="note" style="padding:20px">Nothing inside this item in the snapshot.</p>';return}
+ const L=radialLayout(F,w,h);AT=L;const {cx,cy,Rin}=L,ck=view+chain.map(n=>n.key).join('/')+SET.metric,anim=motionOn()&&ck!==lastAnim;lastAnim=ck;
+ const line=t=>{const c=Math.cos(t.a),s=Math.sin(t.a);return `x1="${(cx+c*t.r0).toFixed(1)}" y1="${(cy+s*t.r0).toFixed(1)}" x2="${(cx+c*t.r1).toFixed(1)}" y2="${(cy+s*t.r1).toFixed(1)}"`};
+ const topK=new Set(L.links.map((l,k)=>[l[3],k]).sort((a,b)=>b[0]-a[0]).slice(0,20).map(x=>x[1]));
+ const lk=L.links.map(([i,j,,v],k)=>{const a=L.strips[i].a,b=L.strips[j].a,r=Rin-14;return `<path class="lk${topK.has(k)?'':' faint'}" data-l="${k}" pathLength="1" d="M${(cx+Math.cos(a)*r).toFixed(1)} ${(cy+Math.sin(a)*r).toFixed(1)}Q${cx} ${cy} ${(cx+Math.cos(b)*r).toFixed(1)} ${(cy+Math.sin(b)*r).toFixed(1)}" stroke-width="${(1+Math.log2(v)).toFixed(1)}" style="opacity:${Math.min(.45,.12+v*.05)}"/>`}).join('');
+ const arcs=L.secs.map((s,si)=>L.secA[si]?`<path class="sarc" data-sec="${si}" tabindex="0" role="button" aria-label="${esc(s.label)}: ${N(s.c||0)} files, ${B(s.s)}.${drillable(s)?' Press Enter to open.':''}" d="${arcPath(cx,cy,Rin-7,L.secA[si][0],Math.max(L.secA[si][0]+.002,L.secA[si][1]))}" stroke="${s.color}" stroke-width="4" fill="none"/>`:'').join('');
+ const st=L.strips.map((t,i)=>`<line class="strip" data-i="${i}" ${line(t)} stroke="${t.n.color}" stroke-width="${L.sw.toFixed(1)}" style="--l:${t.len.toFixed(1)};--d:${Math.min(400,t.si*28)}ms"/>`).join('');
+ const lb=L.labels.map(l=>`<text class="al${l.k==='s'?' sec':''}" ${l.k==='s'?`data-sec="${l.si}"`:`data-li="${l.i}"`} x="${l.x.toFixed(1)}" y="${l.y.toFixed(1)}" text-anchor="${l.anc}" dominant-baseline="middle">${esc(l.t)}</text>`).join('');
+ const tot=L.secs.reduce((t,s)=>t+metricV(s),0);
+ host.innerHTML=`<svg class="${anim?'anim':''}" viewBox="0 0 ${w} ${h}" role="img" aria-label="Radial map of ${esc(F.label)}: ${L.secs.length} groups, ${L.strips.length} items. The same items are listed in the File Explorer.">
+  <circle cx="${cx}" cy="${cy}" r="${Math.max(1,Rin-22)}" fill="none" stroke="var(--line)"/>${lk}${arcs}${st}${lb}
+  <circle cx="${cx}" cy="${cy}" r="${Math.max(1,Math.min(54,Rin-24))}" fill="var(--bg)" stroke="var(--line)"/><text class="ctr b" x="${cx}" y="${cy-6}" text-anchor="middle">${esc(F.label.length>26?F.label.slice(0,24)+'…':F.label)}</text>
+  <text class="ctr" x="${cx}" y="${cy+12}" text-anchor="middle">${SET.metric==='size'?B(tot):N(tot)+' FILES'}</text></svg><div class="tip" id="tip"></div>`;
+ const item=F.kind==='laptop'&&view==='cur'?'folder or file group':'item';
+ $('#aKey').innerHTML=`Each strip is one ${item}; its length is <b>${SET.metric==='size'?'storage':'file count'}</b> on a square-root scale, so small items stay visible (longest: ${SET.metric==='size'?B(L.vmax):N(L.vmax)}). Arcs group strips by parent: click an arc or its name to open it. ${L.links.length?`Curves join pairs that share a topic or parent folders: the ${Math.min(20,L.links.length)} strongest of ${N(L.links.length)} are drawn; hover an item to see all of its own.`:'No relationships between these items in the snapshot.'} ${L.strips.length>60||!SET.labels?'Strip names show on hover.':''}`;
+ atHi(selT());
+}
+function selT(){if(!sel)return null;const i=AT.strips.findIndex(t=>t.n.key===sel.key);if(i>=0)return{i};const s=AT.secs.findIndex(x=>x.key===sel.key);return s>=0?{sec:s}:null}
+function atHi(t){const svg=$('#atl svg');if(!svg)return;svg.querySelectorAll('.hi,.sib,.on,.sel').forEach(e=>e.classList.remove('hi','sib','on','sel'));
+ if(!t){svg.classList.remove('dim');return}svg.classList.add('dim');
+ const S=AT.strips,set=new Set(t.sec!=null?S.map((s,i)=>s.si===t.sec?i:-1).filter(i=>i>=0):[t.i]),linked=new Set();
+ AT.links.forEach(([a,b],k)=>{if(set.has(a)||set.has(b)){svg.querySelector(`[data-l="${k}"]`)?.classList.add('on');linked.add(set.has(a)?b:a)}});
+ for(const i of set){svg.querySelector(`.strip[data-i="${i}"]`)?.classList.add('hi');svg.querySelector(`[data-li="${i}"]`)?.classList.add('hi');svg.querySelectorAll(`[data-sec="${S[i].si}"]`).forEach(e=>e.classList.add('hi'))}
+ for(const i of linked){if(set.has(i))continue;svg.querySelector(`.strip[data-i="${i}"]`)?.classList.add('sib');svg.querySelector(`[data-li="${i}"]`)?.classList.add('hi')}}
+/* structured topology: real folder hierarchy as an expandable tree of boxes */
+const TOPEN=new Set();let TPREV=new Set();
+function topology(){
+ const host=$('#atl');let k='';for(const n of chain){k=k?k+'/'+n.key:n.key;TOPEN.add(k)}
+ const rows=[],links=[];
+ const walk=(n,d,uid,pi)=>{if(rows.length>=400)return;const ri=rows.length;rows.push({n,d,uid});if(pi!=null)links.push([pi,ri]);if(TOPEN.has(uid)&&drillable(n))kidsOf(n).forEach(c=>walk(c,d+1,uid+'/'+c.key,ri))};
+ walk(chain[0],0,chain[0].key,null);
+ const RW=210,RH=24,GX=240,GY=32,W=Math.max(...rows.map(r=>r.d))*GX+RW+30,H=rows.length*GY+20,anim=motionOn();
+ const mk=n=>n.kind==='file'?'<path d="M10 7l4 5-4 5-4-5z"/>':n.kind==='cluster'||n.kind==='group'?'<rect x="5" y="8" width="5" height="5"/><rect x="11" y="11" width="5" height="5"/>':n.kind==='area'||n.kind==='sub'?'<rect x="6" y="7" width="3" height="10"/>':n.kind==='more'?'<path d="M6 12h1M10 12h1M14 12h1"/>':'<rect x="5" y="8" width="10" height="8" rx="1"/>';
+ host.innerHTML=`<div style="overflow:auto;height:100%"><svg class="${anim?'anim':''}" width="${W}" height="${H}" role="tree" aria-label="Folder topology">
+ ${links.map(([a,b])=>{const A=rows[a],C=rows[b],x1=12+A.d*GX+RW,y1=10+a*GY+RH/2,x2=12+C.d*GX,y2=10+b*GY+RH/2,xm=x1+(x2-x1)/2;return `<path class="tl" d="M${x1} ${y1}H${xm}V${y2}H${x2}"/>`}).join('')}
+ ${rows.map((r,i)=>{const n=r.n,t=n.label.length>24?n.label.slice(0,22)+'…':n.label;return `<g class="tn${sel&&sel.key===n.key?' sel':''}${TPREV.has(r.uid)?'':' nw'}" data-t="${i}" transform="translate(${12+r.d*GX},${10+i*GY})" tabindex="0" role="treeitem" aria-label="${esc(n.label)}, ${B(n.s)}"${drillable(n)?` aria-expanded="${TOPEN.has(r.uid)}"`:''}>
+  <rect width="${RW}" height="${RH}" rx="3"/><g transform="translate(2,0)" stroke="${n.color}" fill="none" stroke-width="1.5">${mk(n)}</g><text x="24" y="16">${esc(t)}</text><text class="s" x="${RW-6}" y="16" text-anchor="end">${B(n.s)}</text><title>${esc(n.label)} · ${N(n.c||0)} files · ${B(n.s)}</title></g>`}).join('')}</svg></div>`;
+ AT.trows=rows;TPREV=new Set(rows.map(r=>r.uid));
+ $('#aKey').textContent=`Boxes are real folders and file groups; lines are parent → child. Click a box to open or close it. Each folder shows its largest ${LIMIT-1} children; the rest are grouped.`;
+}
+const MODELS=[['landscape','Landscape'],['layers','Layers'],['storage','Storage'],['network','Network'],['topology','2D topology'],['radial','2D radial']];
+function key3(){const F=chain.at(-1),m=SET.metric==='size'?'storage':'file count';
+ if(ATAB==='layers')return `One layer per level of the path you opened, from <b>${esc(chain[0].label)}</b> down. Tile area = <b>${m}</b>. Orange lines join the opened item to the layer below it. Click a tile to select it, click again to open it.`;
+ return `${ATAB==='storage'?'Top-down orthographic view, so areas compare directly. ':''}Each platform is one item inside <b>${esc(F.label)}</b>; the blocks on it are its contents. Footprint area = <b>${m}</b>; height is ${SET.height==='metric'?`<b>${SET.metric==='size'?'file count':'storage'}</b> (square root)`:'the same for every block'}. Click to select, click again or double-click to open. Drag to rotate, right-drag to pan, scroll to zoom. Each folder shows its largest ${LIMIT-1} children; the rest are grouped.`}
+function renderAtlas(){
+ const V=$('#v-atlas');
+ if(!V.querySelector('#atl'))V.innerHTML=`<div class="tbar v3bar" id="aBar"></div><div id="atl" class="atl"></div><p class="note aKey" id="aKey" style="margin:6px 0 0"></p>`;
+ const is3=['landscape','layers','storage','network'].includes(ATAB),net=ATAB==='network';
+ $('#aBar').innerHTML=`<div class="seg" role="tablist" aria-label="Model">${MODELS.map(([k,l])=>`<button role="tab" data-atab="${k}" aria-selected="${k===ATAB}">${l}</button>`).join('')}</div>
+  ${net?netBar():`<div class="seg" role="group" aria-label="Metric"><button data-metric="files" aria-pressed="${SET.metric==='files'}" ${ATAB==='topology'?'disabled':''}>Files</button><button data-metric="size" aria-pressed="${SET.metric==='size'}" ${ATAB==='topology'?'disabled':''}>Storage</button></div><button id="aUp" ${chain.length<2?'disabled':''}>↑ Up</button>`}
+  <button id="aReset">Reset</button>${is3?camBar()+viewMenu(net):''}`;
+ if(ATAB==='radial'){radial();return}if(ATAB==='topology'){topology();return}
+ if(!net)$('#aKey').innerHTML=key3();
+ mount3d($('#atl'),ATAB==='layers'?layersP():net?networkP():landscapeP(ATAB==='storage')).then(ok=>{if(ok&&net)netKey()});
+}
+
+/* ---------- 3D engine: one three.js renderer (r170, pinned, jsdelivr) shared by the 3D models ----------
+   Rendering is on demand: a frame is drawn only while the camera or a transition moves. */
+const THREE_URL='https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+let T=null,TERR='',TLOAD=null,MT=0,LK3='',FOCUS3=false,VOPEN=false;
+const CAMD={landscape:{th:Math.PI/4,ph:.955,ortho:true},storage:{th:-Math.PI/2,ph:.03,ortho:true},layers:{th:Math.PI/4,ph:1.18,ortho:true},network:{th:.7,ph:1.1,ortho:false}};let CAMO={...CAMD};
+const orient3=kind=>{const o=T.fitted&&T.lastKind===kind?undefined:CAMO[kind];T.lastKind=kind;return o};
+const Q3={performance:{pr:1,aa:false},balanced:{pr:1.5,aa:true},high:{pr:2,aa:true}};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),ease=k=>1-Math.pow(1-k,3);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)};
+const hrand=(s,k=0)=>{let h=2166136261^k;for(const c of String(s))h=Math.imul(h^c.charCodeAt(0),16777619);h^=h>>>13;h=Math.imul(h,0x5bd1e995);h^=h>>>15;return (h>>>0)/4294967296};
+const FOV=38;
+function ensureGL(){
+ if(T)return Promise.resolve(T);if(TERR)return Promise.resolve(null);
+ return TLOAD||(TLOAD=(async()=>{try{
+  const THREE=await import(THREE_URL);const q=Q3[SET.quality]||Q3.balanced;
+  const canvas=document.createElement('canvas');canvas.className='gl';canvas.tabIndex=0;
+  canvas.setAttribute('aria-label','3D view. Drag to rotate, right-drag or Shift-drag to pan, scroll to zoom, arrow keys rotate. The File Explorer and 2D views list the same items.');
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:q.aa,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,q.pr));renderer.setClearColor(0x0D0F11,1);
+  const scene=new THREE.Scene();scene.add(new THREE.HemisphereLight(0xe6ebf0,0x1a1d20,1.15));
+  const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-40,90,60);scene.add(sun);
+  const grid=new THREE.GridHelper(600,120,0x2B2E33,0x181B1E);grid.position.y=-.03;scene.add(grid);
+  const persp=new THREE.PerspectiveCamera(FOV,1,.5,8000),ortho=new THREE.OrthographicCamera(-1,1,1,-1,-8000,8000);
+  const group=new THREE.Group();scene.add(group);
+  const eg=new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1));
+  const selBox=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0xE89A62}));selBox.visible=false;scene.add(selBox);
+  const hovBox=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0xE7E8EA,transparent:true,opacity:.75}));hovBox.visible=false;scene.add(hovBox);
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();TERR='the graphics context was lost';T=null;rerender()});
+  T={THREE,renderer,canvas,scene,grid,persp,ortho,camera:ortho,group,selBox,hovBox,ray:new THREE.Raycaster(),cam:{t:[0,0,0],th:Math.PI/4,ph:.955,d:200,half:60,ortho:true},
+   anims:new Set(),camAnim:null,raf:0,host:null,P:null,w:1,h:1,moved:false,rev:THREE.REVISION,frames:0,drag:false};
+  bind3d();return T}catch(e){TERR=e.message||String(e);return null}})());
+}
+async function mount3d(host,P){
+ const tok=++MT,t=await ensureGL();
+ if(tok!==MT||!host.isConnected)return false;
+ if(!t){host.innerHTML=`<p class="note" style="padding:16px">3D needs WebGL, which is not available here (${esc(TERR)}). The 2D topology and radial views on the toolbar show the same data.</p>`;return false}
+ if(T.host!==host||!host.contains(T.canvas)){host.innerHTML='';host.append(T.canvas);const L=document.createElement('div');L.className='labels';L.setAttribute('aria-hidden','true');host.append(L);
+  const tip=document.createElement('div');tip.className='tip';host.append(tip);const m=document.createElement('div');m.className='glmsg';host.append(m);
+  Object.assign(T,{labels:L,tip,msg:m,pool:[],host});T.ro?.disconnect();T.ro=new ResizeObserver(()=>size3d());T.ro.observe(host)}
+ T.P?.dispose?.();T.P=P;T.anims.clear();T.camAnim=null;T.hov=null;
+ for(const c of [...T.group.children]){c.geometry?.dispose();c.material?.dispose?.()}T.group.clear();
+ T.selBox.visible=T.hovBox.visible=false;T.grid.visible=P.grid!==false&&SET.grid!==false;T.tip.style.display='none';
+ T.msg.textContent=`three.js r${T.rev} · WebGL · ${SET.quality||'balanced'} quality`;
+ size3d(true);const t0=performance.now();try{P.build()}catch(e){console.error(e);host.querySelector('.glmsg').textContent='This 3D model failed to draw ('+e.message+'). The 2D views still work.';return false}T.buildMs=performance.now()-t0;kick();return true}
+function size3d(noFit){if(!T?.host)return;const w=T.host.clientWidth||600,h=T.host.clientHeight||400;if(w===T.w&&h===T.h&&!noFit)return;T.w=w;T.h=h;T.renderer.setSize(w,h,false);
+ if(!noFit&&!T.moved&&T.P?.box)fit(T.P.box(),false);kick()}
+function applyCam(){const c=T.cam,a=T.w/T.h,sp=Math.sin(c.ph),f=[sp*Math.cos(c.th),Math.cos(c.ph),sp*Math.sin(c.th)],P=T.persp,O=T.ortho;
+ P.aspect=a;P.position.set(c.t[0]+f[0]*c.d,c.t[1]+f[1]*c.d,c.t[2]+f[2]*c.d);P.near=Math.max(.1,c.d/200);P.far=c.d*30+3000;P.lookAt(...c.t);P.updateProjectionMatrix();
+ O.left=-c.half*a;O.right=c.half*a;O.top=c.half;O.bottom=-c.half;O.position.set(c.t[0]+f[0]*2000,c.t[1]+f[1]*2000,c.t[2]+f[2]*2000);O.near=-6000;O.far=8000;O.lookAt(...c.t);O.updateProjectionMatrix();
+ T.camera=c.ortho?O:P}
+// frame a box so it fills about 85% of the view, for the given camera direction
+function fitGoal(box,o){const c=Object.assign({},T.cam,o||{}),a=T.w/T.h,ctr=[0,1,2].map(i=>(box.min[i]+box.max[i])/2),sp=Math.sin(c.ph),f=[sp*Math.cos(c.th),Math.cos(c.ph),sp*Math.sin(c.th)],r=norm(cross([0,1,0],f)),u=cross(f,r);
+ let hx=0,hy=0,hz=0;const pts=box.pts||[0,1,2,3,4,5,6,7].map(k=>[k&1?box.max[0]:box.min[0],k&2?box.max[1]:box.min[1],k&4?box.max[2]:box.min[2]]);for(const q of pts){const p=q.map((v,i)=>v-ctr[i]);hx=Math.max(hx,Math.abs(dot(p,r)));hy=Math.max(hy,Math.abs(dot(p,u)));hz=Math.max(hz,dot(p,f))}
+ const half=Math.max(hy,hx/a,2)*1.18;return{t:ctr,th:c.th,ph:c.ph,half,d:half/Math.tan(FOV*Math.PI/360)+hz*(box.pts?.35:1),ortho:c.ortho}}
+function fit(box,anim,o){if(!T)return;animCam(fitGoal(box,o),anim?650:0);T.moved=false}
+function animCam(g,dur){const s={...T.cam,t:[...T.cam.t]};T.cam.ortho=g.ortho??T.cam.ortho;T.goal=g;setTimeout(camAria,0);
+ if(!dur||!motionOn()){Object.assign(T.cam,g,{t:[...g.t]});T.camAnim=null;kick();return}
+ let dth=g.th-s.th;dth=((dth+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
+ T.camAnim={t0:performance.now(),dur,fn:k=>{const e=ease(k),c=T.cam;c.t=s.t.map((v,i)=>v+(g.t[i]-v)*e);c.th=s.th+dth*e;c.ph=s.ph+(g.ph-s.ph)*e;c.d=s.d+(g.d-s.d)*e;c.half=s.half+(g.half-s.half)*e}};kick()}
+function camAria(){const g=T?.goal;if(g)document.querySelectorAll('[data-cam]').forEach(b=>{const k=b.dataset.cam;b.setAttribute('aria-pressed',k==='persp'?!g.ortho:k==='top'?g.ortho&&g.ph<=.3:g.ortho&&g.ph>.3)})}
+function kick(){if(T&&!T.raf)T.raf=requestAnimationFrame(frame3d)}
+function frame3d(now){T.raf=0;if(!T.host?.isConnected)return;let more=false;
+ if(T.camAnim){const k=Math.min(1,(now-T.camAnim.t0)/T.camAnim.dur);T.camAnim.fn(k);if(k<1)more=true;else T.camAnim=null}
+ for(const a of T.anims){const k=Math.min(1,(now-a.t0)/a.dur);a.fn(k);if(k<1)more=true;else T.anims.delete(a)}
+ if(T.P?.spin&&!T.drag&&motionOn()){T.cam.th+=.0016;more=true}
+ applyCam();T.renderer.render(T.scene,T.camera);T.frames++;labels3d();if(more)kick()}
+function anim3d(dur,fn){if(!motionOn()||!dur){fn(1);kick();return}const a={t0:performance.now(),dur,fn};T.anims.add(a);fn(0);kick()}
+// labels sit on their own object; higher priority first; any label that would overlap one already placed, or leave the view, is skipped
+function labels3d(){const L=T.labels;if(!L)return;const items=SET.labels===false?(T.P?.labels?.()||[]).filter(x=>x.pri>=1e8):(T.P?.labels?.()||[]),v=new T.THREE.Vector3(),W=T.w,H=T.h,placed=[],out=[];
+ items.sort((a,b)=>b.pri-a.pri);
+ for(const it of items){if(out.length>=70)break;v.set(...it.p).project(T.camera);if(v.z>1||v.z<-1)continue;const x=(v.x+1)/2*W,y=(1-v.y)/2*H,t=it.t.length>30?it.t.slice(0,28)+'…':it.t,tw=t.length*6.6+12+(it.v?it.v.length*6.4+8:0),th=19;
+  const x0=it.a==='c'?x-tw/2:x+3,y0=it.a==='c'?y-th-3:y-th-2;if(x0<2||y0<2||x0+tw>W-2||y0+th>H-2)continue;const b=[x0,y0,x0+tw,y0+th];if(placed.some(q=>b[0]<q[2]&&b[2]>q[0]&&b[1]<q[3]&&b[3]>q[1]))continue;placed.push(b);out.push([it,t,x0,y0])}
+ while(T.pool.length<out.length){const s=document.createElement('span');L.append(s);T.pool.push(s)}
+ T.pool.forEach((s,i)=>{const o=out[i];if(!o){s.style.display='none';return}const [it,t,x,y]=o,k=t+'|'+(it.v||'')+'|'+(it.cls||'');s.style.display='';if(s._k!==k){s._k=k;s.className=it.cls||'';s.innerHTML=esc(t)+(it.v?`<i>${esc(it.v)}</i>`:'')}s.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`});
+ T.placed=placed}
+function pick3d(e){const r=T.canvas.getBoundingClientRect(),m=new T.THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);applyCam();T.ray.setFromCamera(m,T.camera);
+ const h=T.ray.intersectObjects(T.P?.pickables||[],false).find(h=>{const it=h.object.userData.items?.[h.instanceId];return it&&!it.hidden});return h?h.object.userData.items[h.instanceId]:null}
+function zoom3d(f){const C=T.cam;C.d=clamp(C.d*f,4,6000);C.half=clamp(C.half*f,1.5,3000);T.moved=true;kick()}
+function pan3d(dx,dy){const C=T.cam,sp=Math.sin(C.ph),f=[sp*Math.cos(C.th),Math.cos(C.ph),sp*Math.sin(C.th)],r=norm(cross([0,1,0],f)),u=cross(f,r),s=(C.ortho?2*C.half:2*C.d*Math.tan(FOV*Math.PI/360))/T.h;C.t=C.t.map((v,i)=>v-(r[i]*dx-u[i]*dy)*s);T.moved=true}
+function bind3d(){const c=T.canvas,pts=new Map();let st=null,moved=0,pinch=0;
+ c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);moved=0;st={b:e.button};T.camAnim=null;if(pts.size===2){const [a,b]=[...pts.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+ c.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId)){hover3d(e);return}const p=pts.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);if(moved<4)return;
+  T.drag=true;c.classList.add('drag');T.moved=true;T.tip.style.display='none';
+  if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch&&d)zoom3d(pinch/d);pinch=d;return}
+  if(st.b===2||st.b===1||e.shiftKey)pan3d(dx,dy);else{T.cam.th+=dx*.008;T.cam.ph=clamp(T.cam.ph-dy*.008,.03,1.45)}kick()});
+ const end=e=>{const was=pts.has(e.pointerId);pts.delete(e.pointerId);if(pts.size)return;c.classList.remove('drag');T.drag=false;if(was&&moved<4&&e.type==='pointerup'&&st?.b===0)T.P?.click?.(pick3d(e),e);st=null;pinch=0};
+ c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+ c.addEventListener('pointerleave',()=>{if(!pts.size){T.tip.style.display='none';if(T.hov){T.hov=null;T.P?.hover?.(null)}}});
+ c.addEventListener('dblclick',e=>T.P?.dbl?.(pick3d(e)));
+ c.addEventListener('contextmenu',e=>e.preventDefault());
+ c.addEventListener('wheel',e=>{e.preventDefault();T.camAnim=null;zoom3d(Math.exp(clamp(e.deltaY,-120,120)*.0015))},{passive:false});
+ c.addEventListener('keydown',e=>{const C=T.cam,k=e.key;if(k==='ArrowLeft')C.th-=.12;else if(k==='ArrowRight')C.th+=.12;else if(k==='ArrowUp')C.ph=clamp(C.ph-.08,.03,1.45);else if(k==='ArrowDown')C.ph=clamp(C.ph+.08,.03,1.45);else if(k==='+'||k==='=')zoom3d(.85);else if(k==='-')zoom3d(1.18);else return;e.preventDefault();T.moved=true;kick()})}
+function hover3d(e){const it=pick3d(e);if(it!==T.hov){T.hov=it;T.P?.hover?.(it);kick()}const tp=T.tip;if(!it){tp.style.display='none';return}
+ const r=T.host.getBoundingClientRect();tp.innerHTML=T.P.tip(it);tp.style.display='block';tp.style.left=Math.min(e.clientX-r.left+14,r.width-250)+'px';tp.style.top=Math.min(e.clientY-r.top+14,r.height-70)+'px'}
+const metricTxt=n=>SET.metric==='size'?B(n.s):N(n.c||0)+' files';
+function tipHtml(n,extra){return `<b style="font-weight:500">${esc(n.label)}</b><div class="num mute">${esc({file:'File',cluster:'File group',folder:'Folder',ref:'Folder (reference)',root:'Location',area:'Category',sub:'Topic',virtual:'Proposed folder',group:'File group',more:'Smaller items',location:'Location',category:'Category',topic:'Topic',project:'Project',master:'Whole index'}[n.kind]||n.kind)} · ${n.kind==='file'?B(n.s):N(n.c??n.files??0)+' files · '+B(n.s??n.size??0)}</div>${n.prot?'<div class="mute" style="font-size:11px">Protected: already organized</div>':''}${n.kind==='virtual'?'<div class="mute" style="font-size:11px">Proposed, does not exist yet</div>':''}${extra||''}`}
+
+/* ---------- squarified treemap (Bruls et al.) used by the 3D landscape, layers and storage models ---------- */
+function squarify(items,x,y,w,h,val){const out=[];if(w<=0||h<=0)return out;const tot=items.reduce((t,i)=>t+val(i),0);if(!tot)return out;
+ const rest=items.map(it=>({it,a:val(it)/tot*w*h})).filter(o=>o.a>0).sort((p,q)=>q.a-p.a);let row=[],X=x,Y=y,W2=w,H2=h;
+ const worst=(r,len)=>{const s=r.reduce((t,o)=>t+o.a,0),mx=Math.max(...r.map(o=>o.a)),mn=Math.min(...r.map(o=>o.a));return Math.max(len*len*mx/(s*s),s*s/(len*len*mn))};
+ const lay=r=>{const s=r.reduce((t,o)=>t+o.a,0);if(W2>=H2){const cw=s/H2;let yy=Y;for(const o of r){const ch=o.a/cw;out.push({it:o.it,x:X,y:yy,w:cw,h:ch});yy+=ch}X+=cw;W2-=cw}else{const rh=s/W2;let xx=X;for(const o of r){const cw=o.a/rh;out.push({it:o.it,x:xx,y:Y,w:cw,h:rh});xx+=cw}Y+=rh;H2-=rh}};
+ while(rest.length){const o=rest[0],len=Math.min(W2,H2);if(!row.length||worst([...row,o],len)<=worst(row,len)){row.push(o);rest.shift()}else{lay(row);row=[]}}if(row.length)lay(row);return out}
+
+/* ---------- Model A: 3D Asset Landscape. Platforms = the items at this level, blocks = their contents.
+   Footprint = the chosen metric. Height is uniform unless "Height = other metric" is on. ---------- */
+const LW=100,LD=70;
+function landLayout(F){
+ const met=metricV,v2=n=>SET.metric==='size'?(n.c||0):n.s,items=kidsOf(F).filter(k=>met(k)>0),plats=[],blocks=[];
+ for(const r of squarify(items,0,0,LW,LD,met)){const it=r.it;it.parent=F;const pad=Math.min(.6,r.w*.08,r.h*.08),P={n:it,x:r.x+pad,z:r.y+pad,w:r.w-2*pad,d:r.h-2*pad,y0:0,plat:1};
+  const ks=(it.kind==='more'?it.items.slice(0,LIMIT):drillable(it)?kidsOf(it):[]).filter(k=>met(k)>0);
+  if(ks.length&&P.w>2.6&&P.d>2.6){P.h=.7;plats.push(P);const ip=.7;
+   for(const q of squarify(ks,P.x+ip,P.z+ip,P.w-2*ip,P.d-2*ip,met)){const k=q.it;k.parent=it.kind==='more'?F:it;const g=Math.min(.3,q.w*.12,q.h*.12);blocks.push({n:k,pl:P,x:q.x+g,z:q.y+g,w:q.w-2*g,d:q.h-2*g,y0:P.h})}}
+  else{delete P.plat;P.pl=null;blocks.push(P)}}
+ const mx=Math.max(1,...blocks.map(b=>v2(b.n)));for(const b of blocks)b.h=SET.height==='metric'?.6+13*Math.sqrt(v2(b.n)/mx):4;
+ for(const o of [...plats,...blocks]){o.x-=LW/2;o.z-=LD/2}
+ return{plats,blocks,maxH:Math.max(3,...blocks.map(b=>b.y0+b.h))}}
+const BG3='#121417';
+function boxColor(THREE,b,tint){const c=new THREE.Color(b.n.kind==='more'?'#4A4F56':b.n.color||'#8E949C');if(b.plat)c.lerp(new THREE.Color(BG3),.74);else if(b.n.kind==='virtual')c.lerp(new THREE.Color(BG3),.5);else c.lerp(new THREE.Color('#2A2E33'),tint??.1);return c}
+function boxScene(boxes,opts){ // shared instanced boxes, selection outline, dimming
+ const {THREE}=T,mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({roughness:.82,metalness:.06}),Math.max(1,boxes.length));
+ mesh.userData.items=boxes;T.group.add(mesh);const base=boxes.map(b=>boxColor(THREE,b,opts?.tint));const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3();
+ const S3={mesh,boxes,set(i,hk,dy){const b=boxes[i],h=Math.max(.001,b.h*hk);Pv.set(b.x+b.w/2,b.y0+(dy||0)+h/2,b.z+b.d/2);S.set(Math.max(.01,b.w),h,Math.max(.01,b.d));M.compose(Pv,Q,S);mesh.setMatrixAt(i,M)},
+  done(){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere()},
+  find(){if(!sel)return -1;let i=boxes.findIndex(o=>o.n.key===sel.key);if(i<0&&sel.file)i=boxes.findIndex(o=>o.n.files?.includes(sel.file));return i},
+  outline(lb,b,dy){if(!b){lb.visible=false;return}lb.visible=true;lb.position.set(b.x+b.w/2,b.y0+(dy||0)+b.h/2,b.z+b.d/2);lb.scale.set(b.w+.12,b.h+.12,b.d+.12)},
+  paint(rel){const si=S3.find(),sb=boxes[si],c=new THREE.Color(),bg=new THREE.Color(BG3);boxes.forEach((o,i)=>{c.copy(base[i]);if(sb&&!(rel?rel(o,sb):(o===sb||sb.pl===o||o.pl===sb)))c.lerp(bg,.6);mesh.setColorAt(i,c)});mesh.instanceColor.needsUpdate=true;S3.outline(T.selBox,sb,S3.dy?.(sb));kick();return si}};
+ return S3}
+function landscapeP(top){
+ const P={grid:true,pickables:[],kind:top?'storage':'landscape'};let L,S3,boxes;
+ P.box=()=>({min:[-LW/2,0,-LD/2],max:[LW/2,L.maxH,LD/2]});
+ P.build=()=>{L=landLayout(chain.at(-1));boxes=[...L.plats,...L.blocks];S3=boxScene(boxes);P.pickables=[S3.mesh];
+  const key=view+chain.map(n=>n.key).join('/')+SET.metric+SET.height+(top?'t':'');
+  const grow=k=>{const t=k*760;boxes.forEach((b,i)=>S3.set(i,b.plat?1:ease(clamp((t-Math.min(300,i*4))/460,0,1))));S3.done()};
+  if(LK3!==key&&motionOn())anim3d(760,grow);else grow(1);LK3=key;const si=S3.paint();
+  const sb=boxes[si];fit(FOCUS3&&sb?{min:[sb.x-8,0,sb.z-8],max:[sb.x+sb.w+8,sb.y0+sb.h,sb.z+sb.d+8]}:P.box(),!!T.fitted,orient3(P.kind));T.fitted=true;FOCUS3=false};
+ P.refresh=()=>{S3&&S3.paint()};
+ P.hover=it=>{S3.outline(T.hovBox,it&&it!==S3.boxes[S3.find()]?it:null)};
+ P.tip=it=>tipHtml(it.n,drillable(it.n)?'<div class="mute" style="font-size:11px">Click to select, click again to open</div>':'');
+ P.click=it=>{if(!it){sel=null;hideInfo();P.refresh();return}if(sel&&sel.key===it.n.key&&drillable(it.n))enter(it.n);else select(it.n)};
+ P.dbl=it=>{if(it&&drillable(it.n))enter(it.n)};
+ P.labels=()=>{const si=S3?.find()??-1,out=[];boxes?.forEach((b,i)=>{const area=b.w*b.d,isSel=i===si;
+  if(b.plat||!b.pl)out.push({p:[b.x+.3,b.y0+b.h+.05,b.z+.3],t:b.n.label,v:metricTxt(b.n),pri:(isSel?1e9:1e6)+area,cls:isSel?'sel':''});
+  else if(area>10||isSel)out.push({p:[b.x+b.w/2,b.y0+b.h,b.z+b.d/2],a:'c',t:b.n.label,pri:(isSel?1e9:0)+area,cls:isSel?'sel':'m'})});return out};
+ P.stats=()=>({objects:boxes?.length||0,platforms:L?.plats.length||0});
+ return P}
+
+/* ---------- Model C: Layered hierarchy. One layer per level of the path you opened; lines join the opened
+   item to the layer below it. ---------- */
+const LG=28;
+function layersLayout(){return chain.map((F,k)=>{const items=kidsOf(F).filter(x=>metricV(x)>0);return{F,y:-k*LG,tiles:squarify(items,0,0,LW,LD,metricV).map(r=>{r.it.parent=F;const g=Math.min(.3,r.w*.1,r.h*.1);
+ return{n:r.it,lv:k,x:r.x+g-LW/2,z:r.y+g-LD/2,w:r.w-2*g,d:r.h-2*g,y0:-k*LG,h:.6,path:!!chain[k+1]&&r.it.key===chain[k+1].key}})}})}
+function layersP(){
+ const P={grid:false,pickables:[],kind:'layers'};let Ls,S3,boxes,lines,spread=1;
+ P.box=()=>({min:[-LW/2,-(Ls.length-1)*LG,-LD/2],max:[LW/2,1,LD/2]});
+ const lineData=()=>{const a=[],col=[],G=[.24,.25,.27],O=[.91,.6,.38];Ls.forEach((L,k)=>{const y=L.y*spread+.62,c=[[-LW/2,-LD/2],[LW/2,-LD/2],[LW/2,LD/2],[-LW/2,LD/2]];
+  for(let j=0;j<4;j++){a.push(c[j][0],y,c[j][1],c[(j+1)%4][0],y,c[(j+1)%4][1]);col.push(...G,...G)}
+  const pt=L.tiles.find(t=>t.path);if(pt&&Ls[k+1]){const y2=Ls[k+1].y*spread+.62,pc=[[pt.x,pt.z],[pt.x+pt.w,pt.z],[pt.x+pt.w,pt.z+pt.d],[pt.x,pt.z+pt.d]];for(let j=0;j<4;j++){a.push(pc[j][0],y,pc[j][1],c[j][0],y2,c[j][1]);col.push(...O,...O)}}});return{a:new Float32Array(a),col}};
+ P.build=()=>{const {THREE}=T;Ls=layersLayout();boxes=Ls.flatMap(L=>L.tiles);S3=boxScene(boxes,{tint:.35});S3.dy=b=>b?b.y0*(spread-1):0;P.pickables=[S3.mesh];
+  const ld=lineData(),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(ld.a,3));g.setAttribute('color',new THREE.Float32BufferAttribute(ld.col,3));lines=new THREE.LineSegments(g,new THREE.LineBasicMaterial({vertexColors:true}));T.group.add(lines);
+  const put=s=>{spread=s;boxes.forEach((b,i)=>S3.set(i,1,b.y0*(s-1)));S3.done();lines.geometry.attributes.position.array.set(lineData().a);lines.geometry.computeBoundingSphere();lines.geometry.attributes.position.needsUpdate=true;S3.paint(rel)};
+  const rel=(o,sb)=>o===sb||o.path;const key='L'+view+chain.map(n=>n.key).join('/')+SET.metric;
+  if(LK3!==key&&motionOn())anim3d(650,k=>put(.08+.92*ease(k)));else put(1);LK3=key;
+  fit(P.box(),!!T.fitted,orient3('layers'));T.fitted=true};
+ P.refresh=()=>S3&&S3.paint((o,sb)=>o===sb||o.path);
+ P.hover=it=>S3.outline(T.hovBox,it,it?it.y0*(spread-1):0);
+ P.tip=it=>tipHtml(it.n,`<div class="mute" style="font-size:11px">Layer ${it.lv+1}: inside ${esc(Ls[it.lv].F.label)}</div>`);
+ P.click=it=>{if(!it){sel=null;hideInfo();P.refresh();return}if(drillable(it.n)&&(it.path||sel&&sel.key===it.n.key)){chain=chain.slice(0,it.lv+1);enter(it.n)}else select(it.n)};
+ P.dbl=it=>{if(it&&drillable(it.n)){chain=chain.slice(0,it.lv+1);enter(it.n)}};
+ P.labels=()=>{const out=[],si=S3?.find()??-1;Ls?.forEach((L,k)=>out.push({p:[-LW/2,L.y*spread+.7,-LD/2],t:`Layer ${k+1} · ${L.F.label}`,pri:1e7-k,cls:'lv'}));
+  boxes?.forEach((b,i)=>{const area=b.w*b.d;if(area>60||b.path||i===si)out.push({p:[b.x+b.w/2,b.y0*spread+b.h,b.z+b.d/2],a:'c',t:b.n.label,pri:(i===si?1e9:b.path?1e8:0)+area,cls:i===si?'sel':b.path?'':'m'})});return out};
+ P.stats=()=>({objects:boxes?.length||0,layers:Ls?.length||0});
+ return P}
+
+/* ---------- Model E: 3D Knowledge Network. Nodes and typed relations come only from the index:
+   folder containment, category membership, same-topic folders, shared parent folders, exact duplicates. ---------- */
+let NET=null,NSEL=null,NPATH=null;
+const NOPT=Object.assign({local:false,depth:2,master:false,files:true,physical:true,category:true,semantic:true,duplicate:true,size:'hier',spin:false},store.get('net',{}));
+const ETYPE={master:['Whole index','#3C4147'],category:['Category membership','#5B6470'],physical:['Folder containment','#4B5560'],semantic:['Same topic or shared parent','#7E8FA6'],duplicate:['Exact duplicate','#B39A63']};
+const NR={master:6,location:4.2,category:4.6,topic:2.8,project:2.4,folder:1.7,file:1.05};
+function buildNet(){
+ const nodes=[],edges=[],byId=new Map(),add=(id,o)=>{if(byId.has(id))return byId.get(id);Object.assign(o,{id,i:nodes.length,deg:0});nodes.push(o);byId.set(id,o);return o};
+ const link=(a,b,type,why)=>{if(!a||!b||a===b)return;edges.push({a,b,type,why});a.deg++;b.deg++};
+ const M=add('M',{kind:'master',label:'Whole index',files:D.totals.files,size:D.totals.bytes,color:'#C9CDD2'});
+ D.folders.forEach((f,i)=>{if(f.d===0)link(M,add('d'+i,{kind:'location',label:short(f.path),fi:i,files:f.c,size:f.s,color:ROOTC[short(f.path)]||'#8E949C'}),'master','Scanned location')});
+ for(const c of [...new Set(D.areas.map(a=>a.a))]){const as=D.areas.filter(a=>a.a===c);link(M,add('A'+c,{kind:'category',label:c,area:c,files:as.reduce((t,a)=>t+a.files,0),size:as.reduce((t,a)=>t+a.size,0),color:AC[c]||'#8E949C'}),'master','Category')}
+ D.areas.forEach((a,ai)=>link(byId.get('A'+a.a),add('S'+ai,{kind:'topic',label:a.sub,ai,area:a.a,files:a.files,size:a.size,color:AC[a.a]||'#8E949C'}),'category',`${a.sub} is a topic of ${a.a}`));
+ const folder=i=>{const f=D.folders[i];return add('d'+i,{kind:PROJ.includes(i)?'project':'folder',label:f.n,fi:i,files:f.c,size:f.s,color:f.a?AC[f.a]:(TC[domCat(f.cats)]||TC.Other)})};
+ const fol=new Set();
+ D.areas.forEach((a,ai)=>a.folders.forEach(p=>{const i=PIDX[p];if(i==null)return;const n=folder(i);fol.add(n);link(byId.get('S'+ai),n,'category',`Folder name points to ${a.sub}`)}));
+ for(const t of D.splitTopics)for(const p of t.folders)if(PIDX[p]!=null)fol.add(folder(PIDX[p]));
+ const anc=i=>{for(let k=D.folders[i].p;k!=null;k=D.folders[k].p)if(byId.has('d'+k))return byId.get('d'+k);return null};
+ for(const n of fol)if(n.kind!=='location'){const p=anc(n.fi);if(p)link(p,n,'physical','Inside '+short(D.folders[p.fi].path))}
+ const DUP={};for(const o of D.files)if(o.dup)(DUP[o.dup]=DUP[o.dup]||[]).push(o);
+ const fileN=(o,ai)=>{const had=byId.has('f'+o.id),n=add('f'+o.id,{kind:'file',label:o.n,file:o,files:1,size:o.s,color:TC[o.t]||TC.Other});if(had)return n;
+  const ti=ai??D.areas.findIndex(a=>a.a===o.a&&a.sub===o.sub);if(ti>=0)link(byId.get('S'+ti),n,'category',o.why);const p=byId.get('d'+o.f)||anc(o.f);if(p)link(p,n,'physical','Stored in '+short(D.folders[o.f].path));return n};
+ D.areas.forEach((a,ai)=>{for(const o of D.files.filter(o=>o.a===a.a&&o.sub===a.sub).sort((x,y)=>y.s-x.s).slice(0,6)){const n=fileN(o,ai);if(o.dup)for(const c of DUP[o.dup].filter(x=>x!==o).slice(0,2))link(n,fileN(c),'duplicate','Same SHA-256 content')}});
+ for(const t of D.splitTopics){const ns=t.folders.map(p=>byId.get('d'+PIDX[p])).filter(Boolean);for(let x=0;x<ns.length;x++)for(let y=x+1;y<ns.length;y++)link(ns[x],ns[y],'semantic',`Same topic "${t.topic}" in two places`)}
+ for(let x=0;x<D.areas.length;x++)for(let y=x+1;y<D.areas.length;y++)if(REL[x][y])link(byId.get('S'+x),byId.get('S'+y),'semantic',`${REL[x][y]} shared parent folder${REL[x][y]>1?'s':''}`);
+ const adj=nodes.map(()=>[]);edges.forEach((e,k)=>{adj[e.a.i].push(k);adj[e.b.i].push(k)});
+ const net={nodes,edges,byId,adj};net.ms=layoutNet(net);return net}
+// deterministic 3D force layout: seeded from a hash of each id, run to rest once, then cached
+function layoutNet({nodes,edges,adj}){const t0=performance.now(),n=nodes.length,P=new Float32Array(n*3),V=new Float32Array(n*3);
+ const hubs=nodes.filter(x=>x.kind==='category'||x.kind==='location');hubs.forEach((h,k)=>{const y=1-2*(k+.5)/hubs.length,r=Math.sqrt(1-y*y),a=k*2.39996;h._s=[Math.cos(a)*r*80,y*80,Math.sin(a)*r*80]});
+ nodes[0]._s=[0,0,0];const q=[...hubs];for(const x of q)for(const k of adj[x.i]){const e=edges[k],y=e.a===x?e.b:e.a;if(!y._s){y._s=x._s.map((v,j)=>v+(hrand(y.id,j)-.5)*26);q.push(y)}}
+ nodes.forEach((x,i)=>{x._s=x._s||[0,1,2].map(j=>(hrand(x.id,j)-.5)*160);P.set(x._s,i*3)});
+ const LEN={master:75,category:22,physical:18,semantic:48,duplicate:22},K={master:.015,category:.32,physical:.28,semantic:.03,duplicate:.12};
+ for(let it=0,al=1;it<300;it++,al*=.986){
+  for(let i=0;i<n;i++){const ri=NR[nodes[i].kind];for(let j=i+1;j<n;j++){let dx=P[j*3]-P[i*3],dy=P[j*3+1]-P[i*3+1],dz=P[j*3+2]-P[i*3+2],d2=dx*dx+dy*dy+dz*dz+.01;if(d2>90000)continue;const d=Math.sqrt(d2),mn=ri+NR[nodes[j].kind]+1.4;
+   let f=Math.min(5,(nodes[i].kind===nodes[j].kind&&ri>=4?400:110)/d2)*al;if(d<mn)f+=(mn-d)*.5;dx/=d;dy/=d;dz/=d;V[i*3]-=dx*f;V[i*3+1]-=dy*f;V[i*3+2]-=dz*f;V[j*3]+=dx*f;V[j*3+1]+=dy*f;V[j*3+2]+=dz*f}}
+  for(const e of edges){const a=e.a.i,b=e.b.i;let dx=P[b*3]-P[a*3],dy=P[b*3+1]-P[a*3+1],dz=P[b*3+2]-P[a*3+2];const d=Math.hypot(dx,dy,dz)||.01,f=(d-LEN[e.type])*K[e.type]*al/d*.5;
+   V[a*3]+=dx*f;V[a*3+1]+=dy*f;V[a*3+2]+=dz*f;V[b*3]-=dx*f;V[b*3+1]-=dy*f;V[b*3+2]-=dz*f}
+  for(let i=0;i<n*3;i++){V[i]=V[i]*.55-P[i]*.0015*al;P[i]+=clamp(V[i],-6,6)}}
+ nodes.forEach((x,i)=>{x.p=[P[i*3],P[i*3+1],P[i*3+2]]});return performance.now()-t0}
+function netSize(x){const s=NOPT.size;return s==='uniform'?1.5:s==='degree'?clamp(.9+Math.sqrt(x.deg)*.55,.9,5.5):s==='files'?clamp(.8+Math.log10((x.files||0)+1)*.9,.8,5.5):s==='size'?clamp(.8+Math.log10((x.size||0)/1e6+1)*1.1,.8,5.5):NR[x.kind]}
+function netVisible(){const N=NET,vis=new Set(N.nodes.filter(x=>(x.kind!=='master'||NOPT.master)&&(x.kind!=='file'||NOPT.files)));let E=N.edges.filter(e=>NOPT[e.type]!==false&&(e.type!=='master'||NOPT.master)&&vis.has(e.a)&&vis.has(e.b));
+ if(NOPT.local&&NSEL&&vis.has(NSEL)){const keep=new Set([NSEL]);let fr=new Set([NSEL]);for(let d=0;d<NOPT.depth&&fr.size;d++){const nx=new Set();for(const e of E)for(const [x,y] of [[e.a,e.b],[e.b,e.a]])if(fr.has(x)&&!keep.has(y)&&keep.size<180){keep.add(y);nx.add(y)}fr=nx}
+  E=E.filter(e=>keep.has(e.a)&&keep.has(e.b));return{vis:keep,E,capped:keep.size>=180}}
+ return{vis,E}}
+function netPath(a,b,E){const adj=new Map();for(const e of E){for(const [x,y] of [[e.a,e.b],[e.b,e.a]]){if(!adj.has(x))adj.set(x,[]);adj.get(x).push([y,e])}}
+ const prev=new Map([[a,null]]),q=[a];for(const x of q){if(x===b)break;for(const [y,e] of adj.get(x)||[])if(!prev.has(y)){prev.set(y,[x,e]);q.push(y)}}
+ if(!prev.has(b))return null;const path=[];for(let x=b;prev.get(x);x=prev.get(x)[0])path.unshift(prev.get(x)[1]);return path}
+function appNodeOf(x){if(x.kind==='file')return fileNode(x.file);if(x.fi!=null)return folderNode(x.fi);if(x.kind==='topic'){const a=D.areas[x.ai];return{key:'S'+a.sub,kind:'sub',label:a.sub,info:a,area:a.a,c:a.files,s:a.size,color:AC[a.a]}}
+ if(x.kind==='category'){const as=D.areas.filter(a=>a.a===x.area);return{key:'A'+x.area,kind:'area',label:x.area,area:x.area,c:x.files,s:x.size,color:x.color}}return null}
+function networkP(){
+ const P={grid:false,pickables:[],spin:NOPT.spin,kind:'network'};let V,meshes=[],lines,hl,dots,pos,shown=[];
+ if(!NET)NET=buildNet();const N=NET;
+ P.box=()=>{let ps=shown.map(x=>x.p);if(!ps.length)return{min:[-50,-50,-50],max:[50,50,50]};const c=[0,1,2].map(j=>ps.reduce((t,p)=>t+p[j],0)/ps.length),dd=ps.map(p=>Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2])).sort((a,b)=>a-b),lim=dd[Math.floor((dd.length-1)*.96)]+6;
+  ps=ps.filter(p=>Math.hypot(p[0]-c[0],p[1]-c[1],p[2]-c[2])<=lim);return{min:[0,1,2].map(j=>Math.min(...ps.map(p=>p[j]))-3),max:[0,1,2].map(j=>Math.max(...ps.map(p=>p[j]))+3),pts:ps}};
+ const cur=x=>pos?pos[x.i]:x.p;
+ P.build=()=>{const {THREE}=T;sync();V=netVisible();shown=N.nodes.filter(x=>V.vis.has(x));
+  const geos={sphere:new THREE.SphereGeometry(1,16,12),oct:new THREE.OctahedronGeometry(1.25),box:new THREE.BoxGeometry(1.3,1.3,1.3)},kindG=x=>x.kind==='file'?'box':x.kind==='project'?'oct':'sphere';
+  meshes=Object.entries(geos).map(([g,geo])=>{const items=shown.filter(x=>kindG(x)===g);const m=new THREE.InstancedMesh(geo,new THREE.MeshStandardMaterial({roughness:.55,metalness:.05}),Math.max(1,items.length));m.count=items.length;m.userData.items=items;T.group.add(m);return m});
+  P.pickables=meshes;
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(V.E.length*6),3));lg.setAttribute('color',new THREE.BufferAttribute(new Float32Array(V.E.length*6),3));
+  lines=new THREE.LineSegments(lg,new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.7}));T.group.add(lines);
+  hl=new THREE.LineSegments(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xE89A62}));T.group.add(hl);
+  dots=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({color:0xF2B48A,size:4,sizeAttenuation:false}));dots.visible=false;T.group.add(dots);
+  const first=!N.formed&&motionOn();N.formed=true;
+  if(first){const from=x=>{for(const k of N.adj[x.i]){const e=N.edges[k],y=e.a===x?e.b:e.a;if(y.kind==='category'||y.kind==='location')return y.p}return[0,0,0]},
+    lv=x=>x.kind==='category'||x.kind==='location'||x.kind==='master'?0:x.kind==='topic'?1:2;pos=[];
+   anim3d(1300,k=>{const t=k*1300;for(const x of shown){const s=ease(clamp((t-[0,250,500][lv(x)])/650,0,1)),f=lv(x)?from(x):x.p;pos[x.i]=x.p.map((v,j)=>f[j]+(v-f[j])*s);x._g=lv(x)?s:ease(clamp(t/400,0,1))}place();if(k>=1){pos=null;for(const x of shown)x._g=1;place()}})}
+  else{for(const x of shown)x._g=1;place()}
+  fit(P.box(),!!T.fitted,orient3('network'));T.fitted=true;paint()};
+ const M4=()=>new T.THREE.Matrix4();
+ function place(){const {THREE}=T,M=M4(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),Pv=new THREE.Vector3();
+  for(const m of meshes){m.userData.items.forEach((x,i)=>{const r=netSize(x)*(x._g??1)+.001;Pv.set(...cur(x));S.set(r,r,r);M.compose(Pv,Q,S);m.setMatrixAt(i,M)});m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere()}
+  const a=lines.geometry.attributes.position.array;V.E.forEach((e,k)=>{a.set(cur(e.a),k*6);a.set(cur(e.b),k*6+3)});lines.geometry.attributes.position.needsUpdate=true;lines.geometry.computeBoundingSphere();hilite()}
+ function related(){const s=new Set(),e=new Set(),focus=NPATH?null:(T.hov||NSEL);if(NPATH){for(const x of NPATH){e.add(x);s.add(x.a);s.add(x.b)}}
+  else if(focus&&V.vis.has(focus)){s.add(focus);for(const x of V.E)if(x.a===focus||x.b===focus){e.add(x);s.add(x.a);s.add(x.b)}}return{s,e}}
+ function paint(){if(!V)return;const {THREE}=T,{s}=related(),c=new THREE.Color(),bg=new THREE.Color(BG3),any=s.size>0;
+  for(const m of meshes){m.userData.items.forEach((x,i)=>{c.set(x===NSEL?'#E89A62':x.color);if(any&&!s.has(x))c.lerp(bg,.7);m.setColorAt(i,c)});if(m.instanceColor)m.instanceColor.needsUpdate=true}
+  const col=lines.geometry.attributes.color.array,tc={};for(const t in ETYPE)tc[t]=new THREE.Color(ETYPE[t][1]);V.E.forEach((e,k)=>{c.copy(tc[e.type]);if(any)c.lerp(bg,.75);col.set([c.r,c.g,c.b,c.r,c.g,c.b],k*6)});lines.geometry.attributes.color.needsUpdate=true;hilite();kick()}
+ function hilite(){if(!hl)return;const {e}=related(),a=[];for(const x of e)a.push(...cur(x.a),...cur(x.b));hl.geometry.setAttribute('position',new T.THREE.Float32BufferAttribute(a,3));hl.geometry.computeBoundingSphere()}
+ function flow(){const {e}=related(),E=[...e];if(!E.length||!motionOn()){dots.visible=false;return}const g=new T.THREE.BufferGeometry(),arr=new Float32Array(E.length*3);g.setAttribute('position',new T.THREE.BufferAttribute(arr,3));dots.geometry.dispose();dots.geometry=g;dots.visible=true;
+  anim3d(2400,k=>{E.forEach((x,i)=>{const f=(k*3+i*.13)%1,A=cur(x.a),Bp=cur(x.b);arr.set(A.map((v,j)=>v+(Bp[j]-v)*f),i*3)});g.attributes.position.needsUpdate=true;if(k>=1)dots.visible=false})}
+ const sync=()=>{if(!sel)NSEL=null;else{const m=NSEL&&appNodeOf(NSEL);if(!m||m.key!==sel.key)NSEL=N.byId.get(sel.key)||(sel.fi!=null&&N.byId.get('d'+sel.fi))||(sel.file&&N.byId.get('f'+sel.file.id))||N.nodes.find(n=>(n.kind==='topic'&&sel.kind==='sub'&&n.label===sel.label)||(n.kind==='category'&&sel.kind==='area'&&n.area===sel.area))||null}};
+ P.refresh=()=>{sync();paint()};
+ P.hover=()=>paint();
+ P.tip=x=>tipHtml({...x,c:x.files,s:x.size},`<div class="mute" style="font-size:11px">${N.adj[x.i].length} relations</div>`);
+ P.click=(x,e)=>{if(!x){NSEL=null;NPATH=null;sel=null;hideInfo();paint();netKey();return}
+  if(e?.shiftKey&&NSEL&&x!==NSEL){NPATH=netPath(NSEL,x,V.E);showPath(NSEL,x,NPATH);paint();flow();return}
+  NPATH=null;NSEL=x;sel=appNodeOf(x);showNet(x);if(NOPT.local)return mountNet();paint();flow();netKey()};
+ P.dbl=x=>{if(!x)return;const ns=[x,...V.E.filter(e=>e.a===x||e.b===x).map(e=>e.a===x?e.b:e.a)].map(cur);fit({min:[0,1,2].map(j=>Math.min(...ns.map(p=>p[j]))-6),max:[0,1,2].map(j=>Math.max(...ns.map(p=>p[j]))+6)},true)};
+ P.labels=()=>{if(!V)return[];const {s}=related(),out=[];for(const x of shown){const f=x===NSEL?1e9:x===T.hov?2e9:s.has(x)?1e8:x.kind==='category'||x.kind==='location'?1e6+x.files:x.kind==='topic'?1e4+x.files:x.kind==='project'?1e3:x.kind==='master'?1e7:-1;
+  if(f<0)continue;const p=cur(x);out.push({p:[p[0],p[1]+netSize(x)+.6,p[2]],a:'c',t:x.label,pri:f,cls:x===NSEL?'sel':x.kind==='topic'||x.kind==='project'?'m':''})}return out};
+ P.stats=()=>({nodes:shown.length,relations:V?.E.length||0,layoutMs:Math.round(NET.ms)});
+ P.vis=()=>V;
+ return P}
+const gl3=()=>T;
+function mountNet(){const h=document.querySelector('.view.on .atl');if(h)mount3d(h,networkP()).then(()=>netKey())}
+function netKey(){const k=document.querySelector('.view.on .aKey');if(!k||!T?.P?.vis)return;const V=T.P.vis(),cnt={};for(const e of V.E)cnt[e.type]=(cnt[e.type]||0)+1;
+ k.innerHTML=`<b>${N(V.vis.size)}</b> nodes, <b>${N(V.E.length)}</b> relations from the index: ${Object.entries(cnt).map(([t,n])=>`<span class="tag"><i class="sw" style="background:${ETYPE[t][1]}"></i>${ETYPE[t][0]} ${N(n)}</span>`).join('')} Node size: ${{hier:'level in the hierarchy',degree:'number of relations',files:'files inside (log scale)',size:'storage (log scale)',uniform:'uniform'}[NOPT.size]}. Shapes: sphere = location, category, topic or folder; diamond = project; cube = file. ${NOPT.local&&NSEL?`Local view: ${NOPT.depth} hop${NOPT.depth>1?'s':''} around ${esc(NSEL.label)}${V.capped?', capped at 180 nodes':''}.`:'Click a node to focus it; Shift-click another to trace the path between them.'} Only the 6 largest files per topic are drawn.`}
+function showNet(x){const m=appNodeOf(x);if(m)showInfo(m);else inspect(x.label,`<div class="eyebrow">Whole index</div><dl><dt>Files</dt><dd class="num">${N(x.files)}</dd><dt>Storage</dt><dd class="num">${B(x.size)}</dd></dl>`);
+ const E=NET.adj[x.i].map(k=>NET.edges[k]).filter(e=>NOPT.master||e.type!=='master'),by={};for(const e of E)(by[e.type]=by[e.type]||[]).push(e);
+ $('#iBody').insertAdjacentHTML('beforeend',`<h3 style="margin-top:14px">Relations in the network (${N(E.length)})</h3>${Object.entries(by).map(([t,es])=>`<div class="lab" style="margin:8px 0 2px">${ETYPE[t][0]}</div><ul class="list">${es.slice(0,30).map(e=>{const y=e.a===x?e.b:e.a;return `<li data-gn="${esc(y.id)}"><span>${esc(y.label)}</span><span class="mute" style="font-size:11.5px;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(e.why)}">${esc(e.why)}</span></li>`}).join('')}</ul>`).join('')}
+ <div class="acts"><button data-netact="local">Explore local graph</button><button data-netact="focus">Focus</button></div>`)}
+function showPath(a,b,path){inspect(`${a.label} → ${b.label}`,`<div class="eyebrow">Path</div>${path?`<p class="note">${path.length} step${path.length>1?'s':''} over the relations shown (breadth-first search).</p><ol class="list" style="padding-left:0">${path.map(e=>`<li style="cursor:default"><span>${esc(e.a.label)} — ${esc(e.b.label)}</span><span class="mute" style="font-size:11.5px">${esc(ETYPE[e.type][0])}</span></li>`).join('')}</ol>`:'<p class="note">No connection between these two with the relation types switched on.</p>'}`)}
+function netBar(){return `<div class="seg" role="group" aria-label="Scope"><button data-net="global" aria-pressed="${!NOPT.local}">Global</button><button data-net="local" aria-pressed="${NOPT.local}" title="Neighbourhood of the selected node">Local</button></div>
+ <label style="gap:6px">Depth <select data-nopt="depth" aria-label="Local depth">${[1,2,3,4].map(d=>`<option ${NOPT.depth==d?'selected':''}>${d}</option>`).join('')}</select></label>`}
+function netMenu(){const cb=(k,l)=>`<label><span>${l}</span><input type="checkbox" data-nopt="${k}" ${NOPT[k]?'checked':''}></label>`;
+ return cb('physical','Folder containment')+cb('category','Category membership')+cb('semantic','Same topic, shared parent')+cb('duplicate','Exact duplicates')+cb('files','File nodes')+cb('master','Whole-index node')+cb('spin','Slow auto-rotate (stops while you drag)')+
+ `<label><span>Node size</span><select data-nopt="size">${[['hier','Hierarchy level'],['degree','Relations'],['files','Files inside'],['size','Storage'],['uniform','Uniform']].map(([v,l])=>`<option value="${v}" ${NOPT.size===v?'selected':''}>${l}</option>`).join('')}</select></label>`}
+function viewMenu(net){const cb=(k,l,on)=>`<label><span>${l}</span><input type="checkbox" data-sopt="${k}" ${on?'checked':''}></label>`;
+ return `<details class="vmenu" ${VOPEN?'open':''}><summary class="btn">View ▾</summary><div class="vpanel">${net?netMenu():''}${cb('labels','Labels',SET.labels!==false)}${net?'':cb('grid','Floor grid',SET.grid!==false)}
+ ${net?'':`<label><span>Block height</span><select data-sopt="height"><option value="uniform" ${SET.height!=='metric'?'selected':''}>Uniform</option><option value="metric" ${SET.height==='metric'?'selected':''}>${SET.metric==='size'?'File count':'Storage'} (square root)</option></select></label>`}
+ <label><span>Rendering quality</span><select data-sopt="quality">${['performance','balanced','high'].map(q=>`<option ${(SET.quality||'balanced')===q?'selected':''}>${q}</option>`).join('')}</select></label>${cb('motion','Motion',SET.motion)}<p class="note" style="margin:0">Quality applies after a reload.</p></div></details>`}
+function camBar(){const c=T?.cam;return `<div class="seg" role="group" aria-label="Camera"><button data-cam="iso" aria-pressed="${!!c&&c.ortho&&c.ph>.3}">Iso</button><button data-cam="top" aria-pressed="${!!c&&c.ortho&&c.ph<=.3}">Top</button><button data-cam="persp" aria-pressed="${!!c&&!c.ortho}">Perspective</button></div><button data-act3="fit">Fit</button><button data-act3="full" aria-label="Full screen">Full screen</button>`}
+function act3(e){
+ const c=e.target.closest('[data-cam]');if(c&&T?.P){const k=c.dataset.cam,o=k==='top'?{th:-Math.PI/2,ph:.03,ortho:true}:k==='iso'?{th:Math.PI/4,ph:.955,ortho:true}:{th:T.cam.th,ph:Math.max(.6,T.cam.ph),ortho:false};CAMO[T.P.kind]=o;fit(T.P.box(),true,o);setTimeout(()=>document.querySelectorAll('[data-cam]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cam===k)),0);return true}
+ const a=e.target.closest('[data-act3]');if(a&&T?.P){if(a.dataset.act3==='fit')fit(T.P.box(),true);else if(a.dataset.act3==='reset'){NSEL=null;NPATH=null;NOPT.local=false;sel=null;hideInfo();CAMO={...CAMD};T.fitted=false;rerender()}else{const h=T.host;if(document.fullscreenElement)document.exitFullscreen?.();else h?.requestFullscreen?.().catch(()=>{})}return true}
+ const n=e.target.closest('[data-net]');if(n){NOPT.local=n.dataset.net==='local';store.set('net',NOPT);rerender();return true}
+ const na=e.target.closest('[data-netact]');if(na&&NSEL){if(na.dataset.netact==='local'){NOPT.local=true;store.set('net',NOPT);if(mode!=='atlas'&&!(mode==='knowledge'&&KXT==='network')){ATAB='network';setMode('atlas')}else rerender()}else T?.P?.dbl?.(NSEL);return true}
+ const g=e.target.closest('[data-gn]');if(g&&NET){const x=NET.byId.get(g.dataset.gn);if(x){if(T?.P?.vis&&T.host?.isConnected)T.P.click(x);else{NSEL=x;sel=appNodeOf(x);showNet(x)}}return true}
+ return false}
+function opt3(e){const t=e.target;if(t.dataset.nopt){NOPT[t.dataset.nopt]=t.type==='checkbox'?t.checked:t.dataset.nopt==='depth'?+t.value:t.value;store.set('net',NOPT);rerender();return true}
+ if(t.dataset.sopt){const k=t.dataset.sopt;SET[k]=t.type==='checkbox'?t.checked:t.value;store.set('settings',SET);if(k==='motion')applyMotion();LK3='';rerender();return true}return false}
+
+/* ---------- navigation ---------- */
+function enter(n){
+ if(n.kind==='more'){select(n);return}
+ if(n.parent&&chain.at(-1)!==n.parent&&n.parent.parent===chain.at(-1))chain.push(n.parent);
+ if(drillable(n)){chain.push(n);sel=n;refocus()}else select(n);
+}
+function refocus(){crumbs();if(sel)showInfo(sel);if(mode==='atlas')renderAtlas();else if(mode==='explorer')renderExplorer()}
+function up(){if(chain.length>1){chain.pop();sel=chain.length>1?chain.at(-1):null;if(!sel)hideInfo();refocus()}}
+function crumbs(){
+ const c=mode==='atlas'?chain:[{label:ML[mode]}];
+ $('#crumbs').innerHTML=c.map((n,i)=>`<button data-lv="${i}">${esc(n.label)}</button>`).join('<i>/</i>');
+ $('#lvl').textContent=mode==='atlas'?(view==='pro'?'PROPOSED · CATEGORIES':'CURRENT · FOLDERS')+` · LEVEL ${chain.length}`:'';
+}
+function pathTo(i){const ids=[];let k=i;while(k!=null){ids.unshift(k);k=D.folders[k].p}return ids}
+function focusFolder(i,file){
+ FOCUS3=true;if(!['landscape','storage','layers','topology','radial'].includes(ATAB))ATAB='landscape';
+ if(view!=='cur')setView('cur',true);
+ const p=pathTo(i);
+ if(file){chain=[curRoot(),...p.map(k=>folderNode(k))];sel=fileNode(file)}
+ else{chain=[curRoot(),...p.slice(0,-1).map(k=>folderNode(k))];sel=folderNode(i)}
+ for(let k=1;k<chain.length;k++)chain[k].parent=chain[k-1];
+ if(mode!=='atlas')setMode('atlas',true);refocus();
+}
+function focusArea(a,sub){if(view!=='pro')setView('pro',true);const R=chain[0],A=kidsOf(R).find(k=>k.area===a);if(!A)return;A.parent=R;chain=[R,A];sel=A;
+ if(sub){const S=kidsOf(A).find(k=>k.label===sub);if(S)sel=S}if(mode!=='atlas')setMode('atlas',true);refocus()}
+
+/* ---------- inspector ---------- */
+function tagSvg(c,dash){return `<svg viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="none" stroke="${c}" stroke-width="1.5" ${dash?'stroke-dasharray="2 2"':''}/></svg>`}
+function select(n){sel=n;showInfo(n);if(mode==='atlas'){if(ATAB==='radial')atHi(selT());else if(ATAB==='topology')topology();else T?.P?.refresh?.()}else if(mode==='knowledge'&&KXT==='network')T?.P?.refresh?.()}
+function hideInfo(){$('#insp').hidden=true}
+function inspect(title,html){$('#insp').hidden=false;$('#iTitle').textContent=title;$('#iBody').innerHTML=html}
+function showInfo(n){
+ const I=$('#iBody');$('#insp').hidden=false;$('#iTitle').textContent=n.label;
+ if(n.kind==='file'){const o=n.file,f=D.folders[o.f],full=o.sens?f.path:f.path+'\\'+o.n;
+  const rel=[...(o.dup?D.files.filter(x=>x.dup===o.dup&&x!==o):[])].slice(0,6);
+  I.innerHTML=`<div class="eyebrow">File</div><div style="margin-top:6px">${o.dup?`<span class="tag">${tagSvg('#D5B477')}Exact duplicate (group ${esc(o.dup)})</span>`:''}${o.st==='loose'?`<span class="tag">${tagSvg('#D5B477')}Loose at top level</span>`:''}${o.sens?`<span class="tag">${tagSvg('#D77979')}Sensitive name: hidden, never opened</span>`:''}${o.cl?'<span class="tag">Cloud-only, not downloaded</span>':''}</div>
+  <dl><dt>Type</dt><dd>${esc(o.t)} · .${esc(o.e||'none')}</dd><dt>Size</dt><dd class="num">${B(o.s)}</dd><dt>Original path</dt><dd class="path">${esc(full)}</dd>
+  <dt>Created</dt><dd class="num">${day(o.ct)}</dd><dt>Modified</dt><dd class="num">${day(o.mt)}</dd><dt>Category</dt><dd>${esc(o.a)} › ${esc(o.sub)}</dd><dt>Evidence</dt><dd>${esc(o.why)}</dd><dt>Confidence</dt><dd>${esc(o.cf)}</dd>
+  <dt>Recommendation</dt><dd>${o.dest?'Move to <span class="path">'+esc(o.dest)+'</span>':o.st==='loose'?esc(o.dw||'Leave as is'):'Stays where it is'}</dd><dt>ID</dt><dd class="path">${esc(o.id)}</dd></dl>
+  <div class="acts"><button data-copy="${esc(full)}">Copy path</button><button data-folder="${o.f}">Show its folder</button><button data-bm="${esc(o.id)}" aria-pressed="${BM().has(o.id)}">${BM().has(o.id)?'★ Bookmarked':'☆ Bookmark'}</button>
+   <select data-addone="${esc(o.id)}" aria-label="Add this file to a collection"><option value="">Add to collection…</option>${Object.keys(CUST()).map(c=>`<option>${esc(c)}</option>`).join('')}<option value="__new">New collection…</option></select></div>
+  <dl><dt>Collections</dt><dd>${esc(collections().flatMap(g=>g[1]).filter(c=>c[1].includes(o)).map(c=>c[0]).join(', ')||'None')}</dd></dl>
+  <p class="note">This page can't open files. Copy the path and paste it into File Explorer.</p>
+  ${rel.length?'<h3>Same content elsewhere</h3><ul class="list">'+rel.map(x=>`<li data-file="${esc(x.id)}"><span>${esc(x.n)}</span><span class="path">${esc(short(D.folders[x.f].path))}</span></li>`).join('')+'</ul>':''}`;return}
+ if(n.fi!=null){const f=D.folders[n.fi],cats=Object.entries(f.cats).sort((a,b)=>b[1]-a[1]).slice(0,6),tot=f.c||1,topics=D.splitTopics.filter(t=>t.folders.includes(f.path)),sub=(KIDS[n.fi]||[]).length,shown=(FILES[n.fi]||[]).length;
+  I.innerHTML=`<div class="eyebrow">${f.d===0?'Location':'Folder'}</div><div style="margin-top:6px">${f.pr?`<span class="tag">${tagSvg('#81AC96')}Protected: already organized</span>`:''}${f.g?`<span class="tag">${tagSvg('#D5B477')}Generic folder name</span>`:''}${f.c===0?`<span class="tag">${tagSvg('#D5B477')}Empty</span>`:''}${f.dev?'<span class="tag">Software dependency folder</span>':''}${n.kind==='ref'?`<span class="tag">${tagSvg('#81AC96')}Virtual reference, folder stays put</span>`:''}${DEC()[f.path]?`<span class="tag">Review: ${esc(DEC()[f.path])}</span>`:''}</div>
+  <dl><dt>Location</dt><dd class="path">${esc(f.path)}</dd><dt>Size</dt><dd class="num">${B(f.s)}</dd><dt>Files</dt><dd class="num">${N(f.c)}${f.cl?' · '+N(f.cl)+' cloud-only':''}</dd><dt>Subfolders</dt><dd class="num">${N(sub)} indexed</dd>
+  <dt>Current</dt><dd>${f.a?esc(f.a+' › '+f.sub):'Mostly '+esc(domCat(f.cats).toLowerCase())}</dd><dt>Proposed</dt><dd>${f.d===0?'Location stays as is':f.pr?'Keep as is':f.a?'Reference under '+esc(f.a):'Review'}</dd></dl>
+  <h3>What's inside</h3>${cats.map(([k,v])=>`<div class="mbar"><span>${esc(k)}</span><i style="width:${v/tot*100}%;background:${TC[k]||TC.Other}"></i><span class="num">${N(v)}</span></div>`).join('')}
+  <div class="acts"><button data-copy="${esc(f.path)}">Copy path</button><button data-folder="${n.fi}">Show in Atlas</button><button data-list="${n.fi}">List files</button></div>
+  ${shown<f.c?`<p class="note">${N(shown)} of ${N(f.c)} files are in this view (the largest, loose, duplicate and newest ones). All files are in virtual_index.csv.</p>`:''}
+  ${topics.length?'<h3>Same topic elsewhere</h3><ul class="list">'+topics.flatMap(t=>t.folders.filter(p=>p!==f.path)).map(p=>`<li data-path="${esc(p)}"><span class="path">${esc(short(p))}</span></li>`).join('')+'</ul>':''}`;return}
+ if(n.kind==='area'||n.kind==='sub'){const subs=n.kind==='area'?D.areas.filter(a=>a.a===n.area):[n.info],fol=[...new Set(subs.flatMap(s=>s.folders))];
+  I.innerHTML=`<div class="eyebrow">${n.kind==='area'?'Category':'Topic'}</div><dl><dt>Files</dt><dd class="num">${N(n.c)}</dd><dt>Storage</dt><dd class="num">${B(n.s)}</dd>${n.kind==='area'?`<dt>Topics</dt><dd>${subs.map(s=>esc(s.sub)).join(', ')}</dd>`:''}</dl>
+  <div class="acts"><button data-kx="${n.kind==='sub'?AIDX.get(n.info):AIDX.get(subs[0])}">Open in Knowledge Explorer</button></div>
+  <h3>Existing folders it covers</h3><ul class="list">${fol.slice(0,20).map(p=>`<li data-path="${esc(p)}"><span class="path">${esc(short(p))}</span></li>`).join('')||'<li class="mute">None</li>'}</ul><p class="note">A virtual grouping. Files stay at their original paths.</p>`;return}
+ if(n.kind==='cluster'||n.kind==='group'||n.kind==='virtual'){const fs=n.files||n.kids().map(k=>k.file);
+  I.innerHTML=`<div class="eyebrow">File group</div>${n.kind==='virtual'?'<p class="note">A proposed new folder. It does not exist yet.</p>':''}<dl><dt>Files</dt><dd class="num">${N(fs.length)}</dd><dt>Size</dt><dd class="num">${B(sumS(fs))}</dd>${n.dest?`<dt>Path</dt><dd class="path">${esc(n.dest)}</dd>`:''}</dl><ul class="list">${fs.slice(0,200).map(o=>`<li data-file="${esc(o.id)}"><span>${esc(o.n)}</span><span class="num mute">${B(o.s)}</span></li>`).join('')}</ul>`;return}
+ if(n.kind==='more'){I.innerHTML=`<p class="note">The ${N(n.items.length)} smaller items, grouped so the map stays readable.</p><ul class="list">${n.items.map((k,i)=>`<li data-more="${i}"><span>${esc(k.label)}</span><span class="num mute">${B(k.s)}</span></li>`).join('')}</ul>`;I._more=n.items;return}
+ I.innerHTML=`<dl><dt>Files</dt><dd class="num">${N(n.c)}</dd><dt>Storage</dt><dd class="num">${B(n.s)}</dd><dt>Health</dt><dd class="num">${D.score}/100</dd></dl><p class="note">Click an arc to open a group. Search (Ctrl K) jumps anywhere.</p>`;
+}
+
+/* ---------- command palette ---------- */
+let pIdx=[],pSel=0,opener=null;
+function score(q,s){s=s.toLowerCase();const i=s.indexOf(q);if(i>=0)return 100-i*.5-s.length*.02;let j=0,g=0;for(const ch of s){if(ch===q[j]){j++}else if(j)g++;if(j===q.length)return 40-g}return -1}
+function palette(open){const P=$('#pal');if(open){opener=document.activeElement;P.hidden=false;$('#pq').value='';runPal();$('#pq').focus()}else{P.hidden=true;opener&&opener.focus&&opener.focus()}}
+function runPal(){
+ const q=$('#pq').value.trim().toLowerCase();let groups=[];
+ if(!q){const rec=store.get('recent',[]).map(r=>r.f?{t:'file',o:FBYID[r.f]}:r.d!=null?{t:'folder',i:r.d}:null).filter(x=>x&&(x.o||D.folders[x.i]));groups=[['Recent',rec.slice(0,8)],['Go to',MODES.map(([m,l])=>({t:'mode',m,l}))]]}
+ else{const ar=[...new Set(D.areas.map(a=>a.a))].map(a=>({t:'area',a,sc:score(q,a)})).concat(D.areas.map(a=>({t:'area',a:a.a,sub:a.sub,sc:score(q,a.sub)}))).filter(x=>x.sc>0);
+  const fo=[];D.folders.forEach((f,i)=>{if(f.dev)return;const sc=Math.max(score(q,f._l),f._l.includes(q)?0:score(q,short(f.path))-20);if(sc>0)fo.push({t:'folder',i,sc:sc+Math.log10(f.s+10)})});
+  const fi=[];const ext=q.startsWith('.')?q.slice(1):null;for(const o of D.files){const sc=ext?(o.e===ext?60:-1):o._l.includes(q)?score(q,o._l):q.length>2?Math.max(score(q,o._l),score(q,o.sub)-30):-1;if(sc>0)fi.push({t:'file',o,sc})}
+  const md=MODES.map(([m,l])=>({t:'mode',m,l,sc:score(q,l)})).filter(x=>x.sc>50);
+  const top=(a,n)=>a.sort((x,y)=>y.sc-x.sc).slice(0,n);groups=[['Pages',top(md,3)],['Categories',top(ar,4)],['Folders',top(fo,8)],['Files',top(fi,10)]]}
+ pIdx=[];$('#pres').innerHTML=groups.filter(g=>g[1].length).map(([h,items])=>`<h4>${h}</h4>`+items.map(it=>{pIdx.push(it);const k=pIdx.length-1;
+  if(it.t==='mode')return `<div role="option" data-k="${k}">${icon(it.m)}<span>${esc(it.l)}</span><span class="mute">Page</span></div>`;
+  if(it.t==='area')return `<div role="option" data-k="${k}"><i class="sw" style="background:${AC[it.a]}"></i><span>${esc(it.sub?it.a+' › '+it.sub:it.a)}</span><span class="mute">Category</span></div>`;
+  if(it.t==='folder'){const f=D.folders[it.i];return `<div role="option" data-k="${k}">${icon('explorer')}<span>${esc(f.n)}</span><span class="path">${esc(short(D.folders[f.p]?.path||f.path))}</span></div>`}
+  const o=it.o;return `<div role="option" data-k="${k}"><svg class="ico" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg><span>${esc(o.n)}</span><span class="path">${esc(short(D.folders[o.f].path))}</span></div>`}).join('')).join('')||'<p class="note" style="padding:12px">No matches. Search covers every folder name and the files in this view; all files are in virtual_index.csv.</p>';
+ pSel=0;markPal();
+}
+function markPal(){document.querySelectorAll('#pres [role=option]').forEach(e=>e.setAttribute('aria-selected',+e.dataset.k===pSel));document.querySelector('#pres [aria-selected=true]')?.scrollIntoView({block:'nearest'})}
+function choose(it){if(!it)return;palette(false);const rec=store.get('recent',[]);
+ if(it.t==='mode'){setMode(it.m);return}
+ if(it.t==='area'){focusArea(it.a,it.sub);return}
+ if(it.t==='folder'){store.set('recent',[{d:it.i},...rec.filter(r=>r.d!==it.i)].slice(0,8));focusFolder(it.i);return}
+ store.set('recent',[{f:it.o.id},...rec.filter(r=>r.f!==it.o.id)].slice(0,8));focusFolder(it.o.f,it.o)}
+
+/* ---------- overview ---------- */
+function renderOverview(){
+ const t=D.totals,roots=D.folders.filter(f=>f.d===0).sort((a,b)=>b.s-a.s),tot=roots.reduce((s,f)=>s+f.s,0);
+ const ar={};for(const a of D.areas){ar[a.a]=ar[a.a]||{n:0,s:0};ar[a.a].n+=a.files;ar[a.a].s+=a.size}const amax=Math.max(...Object.values(ar).map(v=>v.n));
+ const recent=D.files.filter(o=>D.scannedAt-o.mt<30*86400).length,dec=Object.values(DEC());
+ const row=(l,v,go)=>`<li ${go?`data-go="${go}"`:'style="cursor:default"'}><span>${l}</span><span class="num">${v}</span></li>`;
+ $('#v-overview').innerHTML=`<div class="ph"><div><div class="eyebrow">Overview · snapshot ${esc(D.scannedAtText)}</div><h1>Discover. Understand. Organize.</h1><p>A read-only index of ${D.roots.length} folders on this laptop. Nothing here can move, rename or delete a file.</p></div></div>
+ <div class="kpis">${[['Files indexed',N(t.files),'explorer'],['Your files',N(t.userFiles),'explorer'],['Folders',N(t.folders),'atlas'],['Categories',N(Object.keys(ar).length),'knowledge'],['Projects',N(PROJ.length),'projects'],['Storage',B(t.bytes),'storage']].map(([l,v,g])=>`<button data-mode="${g}"><span class="lab">${l}</span><b>${v}</b></button>`).join('')}</div>
+ <div class="grid2"><section class="panel"><h2>Organization <span class="num">${D.score} / 100</span></h2>
+  ${D.scoreParts.map(([n,w,v])=>`<div class="mbar" style="grid-template-columns:minmax(0,1fr) 7em 6em"><span>${esc(n.split(':')[0])}</span><i style="width:${v*100}%;background:var(--s4)"></i><span class="num" style="text-align:right">${(v*w).toFixed(1)} / ${w}</span></div>`).join('')}
+  <ul class="list">${row('Protected folders (already organized)',N(t.protected),'review')}${row('Files with no clear category',N(t.unclassified),'explorer-low')}${row('Loose files at the top of a location',N(t.loose),'review')}${row('Moves waiting for your approval',N((D.pending||[]).length),'review-pending')}${row('Your review decisions (virtual only)',N(dec.length),'review')}</ul></section>
+ <section class="panel"><h2>Storage <span class="num">${B(tot)}</span></h2><div class="stack" role="img" aria-label="Storage by location">${roots.map(f=>`<i style="width:${f.s/tot*100}%;background:${ROOTC[short(f.path)]||'#8E949C'}" title="${esc(short(f.path))}: ${B(f.s)}"></i>`).join('')}</div>
+  <div class="keys">${roots.map(f=>`<span style="--c:${ROOTC[short(f.path)]||'#8E949C'}">${esc(short(f.path))} <span class="num mute">${B(f.s)}</span></span>`).join('')}</div>
+  <ul class="list">${D.folders.filter(f=>f.d===1&&!f.dev).sort((a,b)=>b.s-a.s).slice(0,5).map(f=>`<li data-path="${esc(f.path)}"><span class="path">${esc(short(f.path))}</span><span class="num">${B(f.s)}</span></li>`).join('')}${row('Exact duplicate groups',N(t.dupGroups)+' · '+B(t.dupBytes),'dups')}</ul></section></div>
+ <div class="grid2"><section class="panel"><h2>Classification</h2><table><tr><th>Category</th><th></th><th class="r">Files</th><th class="r">Size</th></tr>${Object.entries(ar).sort((a,b)=>b[1].n-a[1].n).map(([a,v])=>`<tr class="click" data-area="${esc(a)}"><td><i class="sw" style="background:${AC[a]};margin-right:8px"></i>${esc(a)}</td><td style="width:30%;vertical-align:middle"><i style="display:block;height:4px;width:${v.n/amax*100}%;background:${AC[a]}"></i></td><td class="r">${N(v.n)}</td><td class="r">${B(v.s)}</td></tr>`).join('')}</table></section>
+ <section class="panel"><h2>Activity</h2><ul class="list">${row('Files modified in the 30 days before the scan',N(recent),'collections')}${row('Files moved with your approval',N(D.moves?.length||0),'scans')}${row('Newly indexed since the last scan','Unavailable: one snapshot','scans')}${row('Snapshot changes','Unavailable: one snapshot','scans')}${row('Index check',VAL.problems.length?N(VAL.problems.length)+' problems':'No problems in '+N(VAL.records)+' records','selftest')}</ul>
+  <p class="note">Counts come from the ${esc(D.scannedAtText)} snapshot. Software dependency folders (${N(t.devFiles)} files) are counted but left out of the categories.</p></section></div>`;
+}
+/* ---------- explorer ---------- */
+const EX={open:new Set(['L','P']),cur:null,sort:['s',-1],type:'',flag:'',sel:new Set()};
+const FNODE={},fnode=o=>FNODE[o.id]||(FNODE[o.id]=fileNode(o));
+function renderExplorer(){
+ const root=rootNode();root.uid=root.key;const TN={};
+ const li=(n)=>{const has=drillable(n)&&n.kind!=='cluster';TN[n.uid]=n;return `<li><div class="row" data-uid="${esc(n.uid)}" aria-current="${EX.cur===n.uid}"><span class="tw">${has?(EX.open.has(n.uid)?'▾':'▸'):''}</span><i class="sw" style="background:${n.color}"></i><span class="nm">${esc(n.label)}</span><span class="num mute">${B(n.s)}</span></div>${has&&EX.open.has(n.uid)?'<ul>'+kidsOf(n).filter(k=>!['file','cluster','more'].includes(k.kind)).map(k=>(k.uid=n.uid+'/'+k.key,li(k))).join('')+'</ul>':''}</li>`};
+ const tree=`<div class="tree"><ul>${li(root)}</ul></div>`;
+ const C=EX.cur&&TN[EX.cur];let rows=[];
+ if(C){const ks=C.kids?C.kids():[];for(const k of ks){if(k.kind==='cluster')rows.push(...k.files.map(fnode));else rows.push(k.kind==='file'?fnode(k.file):k)}}
+ else rows=D.files.map(fnode);
+ rows=rows.filter(r=>{const o=r.file;if(!o)return !EX.type&&!EX.flag;if(EX.type&&o.t!==EX.type)return false;if(EX.flag==='dup'&&!o.dup)return false;if(EX.flag==='loose'&&o.st!=='loose')return false;if(EX.flag==='low'&&o.cf!=='low')return false;if(EX.flag==='recent'&&(D.scannedAt-o.mt)>30*86400)return false;if(EX.flag==='prot'&&!D.folders[o.f].pr)return false;return true});
+ const [sk,sd]=EX.sort,val=r=>sk==='n'?r.label.toLowerCase():sk==='m'?(r.file?.mt||0):sk==='t'?(r.file?.t||''):sk==='c'?(r.file?.a||''):r.s;rows.sort((a,b)=>(val(a)>val(b)?1:val(a)<val(b)?-1:0)*sd);
+ const th=(k,l,cls)=>`<th class="${cls||''}" aria-sort="${EX.sort[0]===k?(EX.sort[1]>0?'ascending':'descending'):'none'}"><button data-sort="${k}">${l}${EX.sort[0]===k?(EX.sort[1]>0?' ↑':' ↓'):''}</button></th>`;
+ $('#v-explorer').innerHTML=`<div class="ex"><div>${tree}</div><div>
+  <div class="tbar"><strong style="font-weight:500">${C?esc(C.label):'All files in this view'}</strong><span class="mute num">${N(rows.length)} items</span>
+   <select id="exType" aria-label="File type"><option value="">All types</option>${Object.keys(D.byType).sort().map(t=>`<option ${EX.type===t?'selected':''}>${esc(t)}</option>`).join('')}</select>
+   <select id="exFlag" aria-label="Filter"><option value="">Everything</option>${[['dup','Duplicates only'],['loose','Loose at top level'],['low','Unclear category'],['recent','Changed in last 30 days'],['prot','In protected folders']].map(([v,l])=>`<option value="${v}" ${EX.flag===v?'selected':''}>${l}</option>`).join('')}</select>
+   <span id="exSelBar">${selBar()}</span></div>
+  <div id="exT"></div>
+  <p class="note">Folders and the notable files in each (largest, loose, duplicate, newest). The complete list of all ${N(D.totals.files)} files is in virtual_index.csv.</p></div></div>`;
+ $('#v-explorer')._tn=TN;
+ vtable($('#exT'),`<tr><th style="width:34px"><span class="sr">Select</span></th>${th('n','Name')}<th style="width:20%">Location</th>${th('t','Type')}${th('c','Category')}${th('s','Size','r')}${th('m','Modified','r')}<th style="width:15%">Status</th></tr>`,rows,fileRow(!C));
+}
+const fileRow=showLoc=>(r,i)=>{const o=r.file;return `<tr class="click" data-row="${i}"><td>${o?`<input type="checkbox" data-pick="${esc(o.id)}" aria-label="Select ${esc(o.n)}" ${EX.sel.has(o.id)?'checked':''}>`:''}</td><td title="${esc(r.label)}">${esc(r.label)}</td><td class="path" title="${o?esc(D.folders[o.f].path):''}">${o&&showLoc!==false?esc(short(D.folders[o.f].path)):''}</td><td class="mute">${o?esc(o.t):r.kind==='folder'||r.kind==='ref'?'Folder':esc(r.kind)}</td><td class="mute">${o?esc(o.a):''}</td><td class="r">${B(r.s)}</td><td class="r mute">${o?day(o.mt):''}</td><td>${r.prot?'<span class="tag">'+tagSvg('#81AC96')+'Protected</span>':''}${o?.st==='loose'?'<span class="tag">'+tagSvg('#D5B477')+'Loose</span>':''}${o?.dup?'<span class="tag">'+tagSvg('#D5B477')+'Duplicate</span>':''}${o&&BM().has(o.id)?'<span class="tag">★</span>':''}</td></tr>`};
+const FHEAD=`<tr><th style="width:34px"><span class="sr">Select</span></th><th>Name</th><th style="width:20%">Location</th><th>Type</th><th>Category</th><th class="r">Size</th><th class="r">Modified</th><th style="width:15%">Status</th></tr>`;
+function vtable(host,head,rows,rowHtml){
+ host.innerHTML=`<div class="vt"><table><thead>${head}</thead><tbody></tbody></table></div>`;const box=host.firstChild,tb=box.querySelector('tbody'),RH=34;let f=0;
+ const paint=()=>{f=0;const s=Math.max(0,Math.floor(box.scrollTop/RH)-10),e=Math.min(rows.length,s+Math.ceil((box.clientHeight||600)/RH)+20);
+  tb.innerHTML=`<tr aria-hidden="true" style="height:${s*RH}px"></tr>`+rows.slice(s,e).map((r,i)=>rowHtml(r,s+i)).join('')+`<tr aria-hidden="true" style="height:${(rows.length-e)*RH}px"></tr>`};
+ box.onscroll=()=>{if(!f)f=requestAnimationFrame(paint)};paint();
+ if(!rows.length)tb.innerHTML='<tr><td colspan="8" class="mute" style="height:auto;padding:16px 8px">Nothing here in this snapshot.</td></tr>';
+ host._rows=rows;return box}
+/* ---------- virtual collections, bookmarks, review decisions (this browser only, never written to your files) ---------- */
+const BM=()=>new Set(store.get('bookmarks',[]));
+const CUST=()=>store.get('collections',{});
+const DEC=()=>store.get('decisions',{});
+function selBar(){const cs=Object.keys(CUST());return EX.sel.size?`<span class="num">${N(EX.sel.size)} selected</span> <select id="addTo" aria-label="Add selected files to a collection"><option value="">Add to collection…</option><option value="__bm">Bookmarks</option>${cs.map(c=>`<option>${esc(c)}</option>`).join('')}<option value="__new">New collection…</option></select> <button id="clrSel">Clear</button>`:''}
+function addToColl(name,ids){if(name==='__bm'){store.set('bookmarks',[...new Set([...BM(),...ids])]);return}const c=CUST();c[name]=[...new Set([...(c[name]||[]),...ids])];store.set('collections',c)}
+let COLL=null,collCur='Recently modified (30 days)';
+function collections(){
+ const fs=D.files,now=D.scannedAt;
+ if(!COLL){COLL=[['Smart',[['Recently modified (30 days)',fs.filter(o=>now-o.mt<30*86400)],['Large files (over 100 MiB)',fs.filter(o=>o.s>100*1048576)],['Duplicate candidates',fs.filter(o=>o.dup)],['Needs review',fs.filter(o=>o.st==='loose'||o.cf==='low')],
+  ['Pending move (batch 2)',(D.pending||[]).map(p=>FBYID[p.fid]).filter(Boolean),(D.pending||[]).length]]],
+  ['Topics',[...D.areas].sort((a,b)=>b.files-a.files).map(a=>[a.a+' › '+a.sub,fs.filter(o=>o.a===a.a&&o.sub===a.sub),a.files])]]}
+ const bm=BM();return [...COLL,['Yours',[['Bookmarks',fs.filter(o=>bm.has(o.id))],...Object.entries(CUST()).map(([n,ids])=>[n,ids.map(i=>FBYID[i]).filter(Boolean),null,1])]]];
+}
+function renderCollections(){
+ const G=collections(),all=G.flatMap(g=>g[1]),cur=all.find(c=>c[0]===collCur)||all[0];collCur=cur[0];
+ const rows=cur[1].map(fnode);
+ $('#v-collections').innerHTML=`<div class="side"><div>${G.map(([g,cs])=>`<div class="lab" style="margin:8px 0 2px">${g}</div><ul class="list">${cs.map(c=>`<li data-coll="${esc(c[0])}" aria-current="${c[0]===collCur}"><span>${esc(c[0])}</span><span class="num mute">${N(c[1].length)}</span></li>`).join('')}</ul>`).join('')}
+  <form id="newColl" class="tbar" style="margin-top:10px"><input id="ncName" placeholder="New collection name" aria-label="New collection name" maxlength="60" style="flex:1"><button>Add</button></form>
+  <p class="note">Collections are virtual tags. A file can sit in many of them and never moves. Yours are saved in this browser only.</p></div>
+ <div><div class="tbar"><h2>${esc(collCur)}</h2><span class="mute num">${N(rows.length)} in this view${cur[2]!=null&&cur[2]!==rows.length?` · ${N(cur[2])} in the full index`:''}</span>${cur[3]?'<button id="delColl">Delete this collection</button>':''}<span id="exSelBar">${selBar()}</span></div>
+ <div id="colT"></div></div></div>`;
+ vtable($('#colT'),FHEAD,rows,fileRow(true));
+}
+/* ---------- knowledge explorer: topics, the evidence behind them, and how they connect ---------- */
+let KX=null,KXT='topics';
+function renderKnowledge(){
+ const KV=$('#v-knowledge'),tabs=`<div class="tbar"><div class="seg" role="tablist" aria-label="Knowledge view"><button role="tab" data-kxt="topics" aria-selected="${KXT==='topics'}">Topics and evidence</button><button role="tab" data-kxt="network" aria-selected="${KXT==='network'}">3D Knowledge Network</button></div></div>`;
+ KV.classList.toggle('flexv',KXT==='network');
+ if(KXT==='network'){KV.innerHTML=tabs+`<div class="tbar v3bar">${netBar()}<button data-act3="reset">Reset</button>${camBar()}${viewMenu(true)}</div><div class="atl"></div><p class="note aKey" style="margin:6px 0 0"></p>`;mount3d(KV.querySelector('.atl'),networkP()).then(ok=>ok&&netKey());return}
+ const order=[...D.areas.keys()].sort((x,y)=>D.areas[x].a.localeCompare(D.areas[y].a)||D.areas[y].files-D.areas[x].files);
+ if(KX==null)KX=order.find(i=>D.areas[i].a!=='Personal')??0;const A=D.areas[KX],fs=D.files.filter(o=>o.a===A.a&&o.sub===A.sub);
+ const cf={high:0,medium:0,low:0};const why={};for(const o of fs){cf[o.cf]=(cf[o.cf]||0)+1;why[o.why]=(why[o.why]||0)+1}
+ const rel=REL[KX].map((v,j)=>[j,v]).filter(([j,v])=>j!==KX&&v).sort((a,b)=>b[1]-a[1]);
+ const split=D.splitTopics.filter(t=>t.topic===A.sub||t.folders.some(p=>A.folders.includes(p)));
+ let g='';$('#v-knowledge').innerHTML=tabs+`<div class="side"><div>${order.map(i=>{const a=D.areas[i],h=a.a!==g?(g=a.a,`<div class="lab" style="margin:10px 0 2px">${esc(a.a)}</div>`):'';return h+`<ul class="list" style="margin:0"><li data-kx="${i}" aria-current="${i===KX}"><i class="sw" style="background:${AC[a.a]}"></i><span>${esc(a.sub)}</span><span class="num mute">${N(a.files)}</span></li></ul>`}).join('')}</div>
+ <div><div class="ph"><div><div class="eyebrow">${esc(A.a)} · topic</div><h1>${esc(A.sub)}</h1><p><span class="num">${N(A.files)}</span> files · <span class="num">${B(A.size)}</span> · <span class="num">${N(A.folders.length)}</span> folders</p></div><button data-area="${esc(A.a)}" data-sub="${esc(A.sub)}">Show in Atlas</button></div>
+  <div class="grid2" style="margin-top:0"><section class="panel"><h2>Evidence for this topic</h2><p class="note">Why files in this view were placed here, most common first.</p><ul class="list">${Object.entries(why).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([w,n])=>`<li style="cursor:default"><span>${esc(w)}</span><span class="num">${N(n)}</span></li>`).join('')||'<li class="mute">No files from this topic in this view.</li>'}</ul>
+   <div class="mbar"><span>Confidence</span><span class="num">high ${N(cf.high)} · medium ${N(cf.medium)} · low ${N(cf.low)}</span></div></section>
+  <section class="panel"><h2>Related topics</h2><p class="note">Topics whose folders sit in the same parent folder as this one's.</p><ul class="list">${rel.slice(0,8).map(([j,v])=>`<li data-kx="${j}"><i class="sw" style="background:${AC[D.areas[j].a]}"></i><span>${esc(D.areas[j].a+' › '+D.areas[j].sub)}</span><span class="num mute">${v} shared</span></li>`).join('')||'<li class="mute" style="cursor:default">None in this snapshot.</li>'}</ul>
+   ${split.length?`<h3 style="margin-top:12px">Same topic in several places</h3><ul class="list">${split.flatMap(t=>t.folders).map(p=>`<li data-path="${esc(p)}"><span class="path">${esc(short(p))}</span></li>`).join('')}</ul>`:''}</section></div>
+  <div class="sec"><h2>Folders it covers</h2><ul class="list">${A.folders.map(p=>{const i=PIDX[p],f=D.folders[i];return `<li data-path="${esc(p)}"><span class="path">${esc(short(p))}</span><span class="num mute">${f?N(f.c)+' files · '+B(f.s):''}</span></li>`}).join('')||'<li class="mute">Files only, no dedicated folder.</li>'}</ul></div>
+  <div class="sec"><div class="tbar"><h2>Files in this view</h2><span class="num mute">${N(fs.length)} of ${N(A.files)}</span><span id="exSelBar">${selBar()}</span></div><div id="kxT"></div></div></div></div>`;
+ vtable($('#kxT'),FHEAD,fs.sort((a,b)=>b.s-a.s).map(fnode),fileRow(true));
+}
+/* ---------- projects: folders classified as projects or case studies ---------- */
+let PJ=null;
+function subtreeFiles(i,out=[]){out.push(...(FILES[i]||[]));for(const k of KIDS[i]||[])subtreeFiles(k,out);return out}
+function renderProjects(){
+ const P=PROJ.map(i=>{const f=D.folders[i],fs=subtreeFiles(i),last=fs.reduce((m,o)=>Math.max(m,o.mt),0);return{i,f,fs,last,area:D.areas.find(a=>a.folders.includes(f.path))}}).sort((a,b)=>b.f.s-a.f.s);
+ $('#v-projects').innerHTML=`<div class="ph"><div><div class="eyebrow">Projects · ${N(P.length)}</div><h1>Projects</h1><p>Folders classified as Technology › Projects & code or Professional › Case studies. No status or progress is guessed; dates are the newest file in this view.</p></div></div>
+ <div class="cards">${P.map(p=>{const cats=Object.entries(p.f.cats).sort((a,b)=>b[1]-a[1]).slice(0,3),tp=TOPICS[p.f.path]||[];return `<article class="card" data-proj="${p.i}" aria-current="${PJ===p.i}" tabindex="0">
+  <div class="eyebrow">${esc(p.area?p.area.sub:'Project')}</div><h3>${esc(p.f.n)}</h3><div class="path">${esc(short(parentPath(p.f.path)))}</div>
+  <dl style="grid-template-columns:auto 1fr auto 1fr;margin:10px 0 6px"><dt>Files</dt><dd class="num">${N(p.f.c)}</dd><dt>Size</dt><dd class="num">${B(p.f.s)}</dd><dt>Newest</dt><dd class="num" style="grid-column:span 3">${p.last?day(p.last):'Unavailable in this view'}</dd></dl>
+  <div class="stack" style="height:4px">${cats.map(([k,v])=>`<i style="width:${v/(p.f.c||1)*100}%;background:${TC[k]||TC.Other}" title="${esc(k)}: ${N(v)}"></i>`).join('')}</div>
+  <div class="note">${cats.map(([k,v])=>`${esc(k)} ${N(v)}`).join(' · ')}${tp.length?` · also elsewhere: ${tp.map(esc).join(', ')}`:''}</div></article>`}).join('')}</div>`;
+}
+/* ---------- relationship analysis: topic × topic matrix ---------- */
+function renderRelations(){
+ const o=[...D.areas.keys()].sort((x,y)=>D.areas[x].a.localeCompare(D.areas[y].a)||D.areas[y].files-D.areas[x].files);let mx=0;
+ for(const i of o)for(const j of o)if(i!==j)mx=Math.max(mx,REL[i][j]);
+ $('#v-relations').innerHTML=`<div class="ph"><div><div class="eyebrow">Relationship analysis</div><h1>Which topics live side by side?</h1><p>Each cell counts the parent folders (below the top-level locations) that hold folders of both topics. The diagonal is how many folders the topic covers. Click a cell to list the folders.</p></div></div>
+ <div class="scroll"><table class="mx" style="width:auto"><tr><th></th>${o.map(j=>`<th class="v" title="${esc(D.areas[j].a+' › '+D.areas[j].sub)}"><i class="sw" style="background:${AC[D.areas[j].a]};margin-bottom:4px"></i> ${esc(D.areas[j].sub)}</th>`).join('')}</tr>
+ ${o.map(i=>`<tr><th class="h"><i class="sw" style="background:${AC[D.areas[i].a]};margin-right:6px"></i>${esc(D.areas[i].sub)}</th>${o.map(j=>{const v=REL[i][j];return i===j?`<td class="d" data-rc="${i},${j}" title="${esc(D.areas[i].sub)}: ${v} folders">${v||''}</td>`:`<td data-rc="${i},${j}" title="${esc(D.areas[i].sub)} × ${esc(D.areas[j].sub)}: ${v} shared parent folders" style="background:${v?`rgba(232,154,98,${(.15+.75*v/mx).toFixed(2)})`:'var(--s1)'};color:${v/mx>.5?'#111315':'var(--dim)'}">${v||''}</td>`}).join('')}</tr>`).join('')}</table></div>
+ <div class="sec"><h2>Same topic in several places</h2><ul class="list">${D.splitTopics.map(t=>`<li style="cursor:default"><span><b style="font-weight:500">${esc(t.topic)}</b> <span class="path">${t.folders.map(p=>esc(short(p))).join('  ·  ')}</span></span></li>`).join('')}</ul><p class="note">For review only. Folders are never merged automatically.</p></div>`;
+}
+function showRel(i,j){const a=D.areas[i],b=D.areas[j],sh=[...a._par].filter(p=>b._par.has(p));
+ inspect(i===j?a.sub:a.sub+' × '+b.sub,`<div class="eyebrow">Relationship</div><p class="note">${i===j?'Folders this topic covers.':'Parent folders that hold folders of both topics.'}</p><ul class="list">${(i===j?a.folders:sh).map(p=>`<li data-path="${esc(p)}"><span class="path">${esc(short(p))}</span></li>`).join('')||'<li class="mute" style="cursor:default">None.</li>'}</ul>`)}
+/* ---------- activity timeline ---------- */
+let tlMonth=null;
+function renderTimeline(){
+ const T=D.timeline,mx=Math.max(...T.map(t=>t[1])),yrs=[...new Set(T.map(t=>t[0].slice(0,4)))];
+ const rows=tlMonth?D.files.map(fnode).filter(r=>{const d=new Date(r.file.mt*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')===tlMonth}):[];
+ $('#v-timeline').innerHTML=`<div class="ph"><div><div class="eyebrow">Activity timeline</div><h1>When were your files last changed?</h1><p>Files per month by last-modified date, from all ${N(D.totals.userFiles)} of your files. Click a month to list the files from this view.</p></div></div>
+ <div class="bars" role="img" aria-label="Files modified per month, ${esc(T[0][0])} to ${esc(T.at(-1)[0])}">${T.map(([m,n])=>`<i data-m="${m}" aria-current="${m===tlMonth}" title="${m}: ${N(n)} files" style="height:${Math.max(.5,n/mx*100)}%"></i>`).join('')}</div>
+ <div class="tbar" style="justify-content:space-between;margin-top:4px"><span class="num mute">${esc(T[0][0])}</span><span class="num mute">${esc(T.at(-1)[0])}</span></div>
+ <div class="grid2"><section class="panel"><h2>Snapshots</h2><table><tr><th>Snapshot</th><th class="r">Files</th><th>Change</th></tr><tr><td class="num">${esc(D.scannedAtText)}</td><td class="r">${N(D.totals.files)}</td><td class="mute">Only one snapshot. ATLAS does not guess at added or deleted files; the next approved rescan will show them.</td></tr></table></section>
+ <section class="panel"><h2>Busiest years</h2><table><tr><th>Year</th><th class="r">Files changed</th></tr>${yrs.map(y=>[y,T.filter(t=>t[0].startsWith(y)).reduce((s,t)=>s+t[1],0)]).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([y,n])=>`<tr><td class="num">${y}</td><td class="r">${N(n)}</td></tr>`).join('')}</table></section></div>
+ ${tlMonth?`<div class="sec"><div class="tbar"><h2>${esc(tlMonth)}</h2><span class="mute num">${N(rows.length)} files in this view</span><span id="exSelBar">${selBar()}</span></div><div id="tlT"></div></div>`:''}`;
+ if(tlMonth)vtable($('#tlT'),FHEAD,rows,fileRow(true));
+}
+/* ---------- storage: treemap and sunburst over the same hierarchy ---------- */
+let mapPath=[],STAB='treemap';
+function renderStorage(){
+ const root=rootNode();let n=root;const ch=[root];for(const k of mapPath){const c=kidsOf(n).find(x=>x.key===k);if(!c)break;n=c;ch.push(c)}
+ const bt=Object.entries(D.byType).sort((a,b)=>b[1][1]-a[1][1]),tops=D.folders.filter(f=>f.d===1&&!f.dev).sort((a,b)=>b.s-a.s).slice(0,12),btot=bt.reduce((t,x)=>t+x[1][1],0);
+ $('#v-storage').innerHTML=`<div class="ph"><div><div class="eyebrow">Storage intelligence</div><h1>Where does the storage go?</h1><p>Each byte is counted once, at its real location. Categories and collections are views over the same files and are never added together.</p></div></div>
+ <div class="tbar"><div class="seg" role="tablist" aria-label="Model">${[['treemap','Treemap'],['sunburst','Sunburst']].map(([k,l])=>`<button role="tab" data-stab="${k}" aria-selected="${STAB===k}">${l}</button>`).join('')}</div><nav class="crumbs" id="tmc">${ch.map((c,i)=>`<button data-tl="${i}">${esc(c.label)}</button>`).join('<i>/</i>')}</nav><span class="num mute" style="margin-left:auto">${B(n.s)}</span></div>
+ <div id="tm"></div><p class="note">${STAB==='treemap'?'Area is proportional to size. Click a block to go inside it.':'Rings are levels (inner = this level). Angle is proportional to size. Click a segment to go inside; click the centre to go up.'}</p>
+ <div class="grid2"><section class="panel"><h2>Largest folders</h2><table><tr><th>Folder</th><th class="r">Files</th><th class="r">Size</th></tr>${tops.map(f=>`<tr class="click" data-fol="${PIDX[f.path]}"><td><span class="path">${esc(short(f.path))}</span></td><td class="r">${N(f.c)}</td><td class="r">${B(f.s)}</td></tr>`).join('')}</table></section>
+ <section class="panel"><h2>File types</h2>${bt.map(([k,v])=>`<div class="mbar"><span>${esc(k)}</span><i style="width:${v[1]/bt[0][1][1]*100}%;background:${TC[k]||TC.Other}"></i><span class="num" style="text-align:right">${B(v[1])}</span></div>`).join('')}<p class="note">${B(btot)} in your files, excluding software dependency folders.</p></section></div>`;
+ STAB==='treemap'?treemap(n):sunburst(n);
+}
+function treemap(n){
+ const box=$('#tm'),w=box.clientWidth,h=box.clientHeight,items=kidsOf(n).filter(x=>x.s>0);
+ const tot=items.reduce((t,x)=>t+x.s,0)||1,rects=[];let x=0,y=0,W2=w,H2=h,row=[],rest=items.map(it=>({it,a:it.s/tot*w*h}));
+ const worst=(r,len)=>{const s=r.reduce((t,o)=>t+o.a,0),mx=Math.max(...r.map(o=>o.a)),mn=Math.min(...r.map(o=>o.a));return Math.max(len*len*mx/(s*s),s*s/(len*len*mn))};
+ const lay=r=>{const s=r.reduce((t,o)=>t+o.a,0);if(W2>=H2){const cw=s/H2;let yy=y;for(const o of r){const chh=o.a/cw;rects.push([o.it,x,yy,cw,chh]);yy+=chh}x+=cw;W2-=cw}else{const rh=s/W2;let xx=x;for(const o of r){const cw=o.a/rh;rects.push([o.it,xx,y,cw,rh]);xx+=cw}y+=rh;H2-=rh}};
+ while(rest.length){const o=rest[0],len=Math.min(W2,H2);if(!row.length||worst([...row,o],len)<=worst(row,len)){row.push(o);rest.shift()}else{lay(row);row=[]}}if(row.length)lay(row);
+ box.innerHTML=rects.map(([it,x,y,w,h],i)=>`<div data-i="${i}" title="${esc(it.label)} · ${B(it.s)}" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:${it.kind==='more'?'#3A3E44':it.color}">${w>70&&h>30?`<b>${esc(it.label)}</b><br>${B(it.s)}`:''}</div>`).join('');
+ box._items=rects.map(r=>r[0]);box._paths=rects.map(r=>[r[0].key]);
+}
+function sunburst(n){
+ const box=$('#tm'),w=box.clientWidth,h=box.clientHeight,cx=w/2,cy=h/2,R=Math.min(w,h)/2-8,rw=R/4,segs=[];
+ const go=(node,a0,a1,d,pp)=>{if(d>3)return;const ks=kidsOf(node).filter(k=>k.s>0),tot=sumS(ks)||1;let a=a0;for(const k of ks){const span=(a1-a0)*k.s/tot,kp=[...pp,k.key];if(span>.004){segs.push([k,a,a+span,d,kp]);if(span>.02&&drillable(k))go(k,a,a+span,d+1,kp)}a+=span}};
+ go(n,-Math.PI/2,Math.PI*1.5,1,[]);
+ const arc=(a0,a1,r0,r1)=>{const p=(a,r)=>`${(cx+Math.cos(a)*r).toFixed(1)} ${(cy+Math.sin(a)*r).toFixed(1)}`,lg=a1-a0>Math.PI?1:0;return `M${p(a0,r0)}L${p(a0,r1)}A${r1} ${r1} 0 ${lg} 1 ${p(a1,r1)}L${p(a1,r0)}A${r0} ${r0} 0 ${lg} 0 ${p(a0,r0)}Z`};
+ box.innerHTML=`<svg class="sb" viewBox="0 0 ${w} ${h}" width="100%" height="100%" role="img" aria-label="Sunburst of ${esc(n.label)}"><circle data-up="1" cx="${cx}" cy="${cy}" r="${rw-2}" fill="var(--s2)" stroke="var(--line)" style="cursor:pointer"/><text x="${cx}" y="${cy+4}" text-anchor="middle" class="ctr">${esc(B(n.s))}</text>
+  ${segs.map(([k,a0,a1,d],i)=>`<path data-i="${i}" d="${arc(a0,Math.min(a1,a0+Math.PI*2-.001),d*rw,(d+1)*rw-1)}" fill="${k.kind==='more'?'#3A3E44':k.color}" style="opacity:${1-(d-1)*.18}"><title>${esc(k.label)} · ${B(k.s)}</title></path>`).join('')}</svg>`;
+ box._items=segs.map(s=>s[0]);box._paths=segs.map(s=>s[4]);
+}
+/* ---------- review: virtual decisions only ---------- */
+function renderReview(){
+ const tops=D.folders.filter(f=>f.d===1&&!f.dev).sort((a,b)=>b.s-a.s),mv=D.files.filter(o=>o.dest),dec=DEC();
+ $('#v-review').innerHTML=`<div class="ph"><div><div class="eyebrow">Organization review</div><h1>Current folders and their proposed category</h1><p>Accept, reject or defer changes only ATLAS's virtual view and is saved in this browser. Files move only when you approve a batch in the chat, and every move is logged.</p></div></div>
+ <div class="sec" id="review-compare" style="margin-top:0"><div class="scroll"><table><tr><th>Current folder</th><th>Proposed category</th><th>Evidence</th><th class="r">Files</th><th class="r">Size</th><th>Status</th><th>Your decision</th></tr>${tops.map(f=>{const i=PIDX[f.path];return `<tr class="click" data-fol="${i}"><td><span class="path">${esc(short(f.path))}</span></td><td>${f.a?`<i class="sw" style="background:${AC[f.a]};margin-right:6px"></i>${esc(f.a+' › '+f.sub)}`:'<span class="mute">Needs review</span>'}</td><td class="mute">${f.a?'folder name':'no clear signal'}</td><td class="r">${N(f.c)}</td><td class="r">${B(f.s)}</td><td>${f.pr?'<span class="tag">'+tagSvg('#81AC96')+'Protected</span>':''}${f.g?'<span class="tag">'+tagSvg('#D5B477')+'Generic name</span>':''}${f.c===0?'<span class="tag">'+tagSvg('#D5B477')+'Empty</span>':''}</td>
+  <td style="white-space:nowrap">${['accepted','rejected','deferred'].map(k=>`<button class="mini" data-dec="${i}" data-v="${k}" aria-pressed="${dec[f.path]===k}">${{accepted:'Accept',rejected:'Reject',deferred:'Defer'}[k]}</button>`).join(' ')}</td></tr>`}).join('')}</table></div></div>
+ <div class="sec" id="review-pending"><h2>Waiting for your approval: batch 2 (${N((D.pending||[]).length)} moves)</h2>${D.pending?.length?`<div class="scroll"><table><tr><th>File</th><th>From</th><th>To</th><th>Reason</th></tr>${D.pending.map(p=>`<tr ${FBYID[p.fid]?`class="click" data-file="${esc(p.fid)}"`:''}><td>${esc(p.n)}</td><td class="path">${esc(short(p.from))}</td><td class="path">${esc(short(p.to))}</td><td class="mute">${esc(p.why)}</td></tr>`).join('')}</table></div><p class="note">Hand-reviewed list from batch2_manifest.csv. Nothing moves until you reply "approve batch 2" in the chat. This page cannot move files.</p>`:'<p class="note">Nothing pending.</p>'}</div>
+ <div class="sec" id="review-proposed"><h2>Rule-based proposals (${N(mv.length)})</h2>${mv.length?`<div class="scroll"><table><tr><th>File</th><th>From</th><th>To</th><th>Confidence</th></tr>${mv.map(o=>`<tr class="click" data-file="${esc(o.id)}"><td>${esc(o.n)}</td><td class="path">${esc(short(D.folders[o.f].path))}</td><td class="path">${esc(short(o.dest))}</td><td>${esc(o.cf)}</td></tr>`).join('')}</table></div>`:'<p class="note">No automatic proposals left in this snapshot. Loose files the rules could not place are reviewed by hand in the chat.</p>'}</div>`;
+}
+function renderDups(){
+ $('#v-dups').innerHTML=`<div class="ph"><div><div class="eyebrow">Duplicate analysis</div><h1>${N(D.totals.dupGroups)} groups of exact duplicates</h1><p>Matched by SHA-256 over ${N(D.totals.hashed)} hashed files. ${N(D.totals.dupExtra)} extra copies take ${B(D.totals.dupBytes)}. Every copy is kept; nothing is deleted from here.</p></div></div>
+ <div class="grid2" style="margin-top:0"><section class="panel"><h2>Largest exact duplicates</h2><div class="scroll"><table><tr><th>Example</th><th class="r">Copies</th><th class="r">Each</th><th class="r">Reclaimable</th></tr>${D.dups.slice(0,40).map(g=>{const o=FBYID[g.files.find(id=>FBYID[id])];return `<tr ${o?`class="click" data-file="${esc(o.id)}"`:''}><td>${o?esc(o.n):'<span class="mute">Not in this view</span>'}${o?`<div class="path">${esc(short(D.folders[o.f].path))}</div>`:''}</td><td class="r">${g.copies}</td><td class="r">${B(g.size)}</td><td class="r">${B(g.wasted)}</td></tr>`}).join('')}</table></div></section>
+ <section class="panel"><h2>Same name, several versions</h2><p class="note">Files sharing a name but not identical content. These are versions, not duplicates.</p><table><tr><th>Name</th><th class="r">Copies</th></tr>${(D.versions||[]).slice(0,30).map(v=>`<tr><td>${esc(v.name)}</td><td class="r">${N(v.copies)}</td></tr>`).join('')}</table></section></div>`;
+}
+function renderSources(){
+ const t=D.totals,roots=D.folders.map((f,i)=>[f,i]).filter(([f])=>f.d===0).sort((a,b)=>b[0].s-a[0].s);
+ $('#v-sources').innerHTML=`<div class="ph"><div><div class="eyebrow">Data sources</div><h1>What ATLAS read, and what it did not</h1><p>One read-only scan on ${esc(D.scannedAtText)}. This page has no live connection to the laptop and cannot rescan; a refresh is a new scan you ask for in the chat.</p></div></div>
+ <table><tr><th>Location</th><th class="r">Files</th><th class="r">Size</th><th class="r">Cloud-only</th><th class="r">Protected folders</th><th>State</th></tr>${roots.map(([f,i])=>`<tr class="click" data-fol="${i}"><td class="path">${esc(f.path)}</td><td class="r">${N(f.c)}</td><td class="r">${B(f.s)}</td><td class="r">${N(f.cl||0)}</td><td class="r">${N(D.folders.filter(x=>x.pr&&x.path.startsWith(f.path+'\\')).length)}</td><td><span class="tag">${tagSvg('#D5B477')}Snapshot</span></td></tr>`).join('')}</table>
+ <div class="grid2"><section class="panel"><h2>Coverage</h2><ul class="list">${[['Files indexed',N(t.files)],['Files in this page',N(D.files.length)+' (largest, loose, duplicate, newest)'],['Folders in this page',N(D.folders.length)+' of '+N(t.folders)],['Files hashed for duplicates',N(t.hashed)],['Read errors',N(t.errors)],['Overlapping scan roots','None: OneDrive was read without its Desktop and Documents folders'],['Size unit','Logical file size, binary units (1 GiB = 1024³ bytes); disk allocation not measured']].map(([l,v])=>`<li style="cursor:default"><span>${l}</span><span class="num">${v}</span></li>`).join('')}</ul></section>
+ <section class="panel"><h2>Deliberately left alone</h2><ul class="list">${[['Cloud-only files, not downloaded',N(t.cloud)],['Sensitive file names, hidden and never opened',N(t.sensitive)],['Software dependency files (counted, not classified)',N(t.devFiles)],['Links and junctions outside the scope','Not followed']].map(([l,v])=>`<li style="cursor:default"><span>${l}</span><span class="num">${v}</span></li>`).join('')}</ul></section></div>`;
+}
+function renderScans(){
+ $('#v-scans').innerHTML=`<div class="ph"><div><div class="eyebrow">Scan history</div><h1>Snapshots and approved changes</h1></div></div>
+ <table><tr><th>Snapshot</th><th class="r">Files</th><th class="r">Folders</th><th class="r">Storage</th><th>Notes</th></tr><tr><td class="num">${esc(D.scannedAtText)}</td><td class="r">${N(D.totals.files)}</td><td class="r">${N(D.totals.folders)}</td><td class="r">${B(D.totals.bytes)}</td><td class="mute">Current and only snapshot</td></tr></table>
+ <div class="sec" id="review-history"><h2>Moves you approved (${N(D.moves?.length||0)})</h2>${D.moves?.length?`<div class="scroll"><table><tr><th>When</th><th>File</th><th>From</th><th>To</th><th>Result</th></tr>${D.moves.map(m=>{const p=m.to.split('\\');return `<tr><td class="num mute">${esc(m.time)}</td><td>${esc(p.pop())}</td><td class="path">${esc(short(m.from.split('\\').slice(0,-1).join('\\')))}</td><td class="path">${esc(short(p.join('\\')))}</td><td>${esc(m.result)}</td></tr>`}).join('')}</table></div><p class="note">From movement_log.csv. Each row can be reversed by moving the file back.</p>`:'<p class="note">No moves yet.</p>'}</div>
+ <div class="sec"><h2>Waiting</h2><p class="note">${N((D.pending||[]).length)} moves in batch 2 wait for "approve batch 2" in the chat. <a href="#review" style="color:var(--acc)">See them in Organization Review</a>.</p></div>`;
+}
+
+/* ---------- index validation: report problems, keep every record ---------- */
+let VAL={records:0,problems:[]};
+function validate(){
+ const P=[],ids=new Set();
+ for(const o of D.files){if(ids.has(o.id))P.push(['Duplicate file ID',o.id]);ids.add(o.id);if(!(o.s>=0))P.push(['Invalid size',o.id]);if(!(o.mt>0)||o.mt>D.scannedAt+86400)P.push(['Invalid date',o.id]);if(!D.folders[o.f])P.push(['File without a folder',o.id])}
+ D.folders.forEach((f,i)=>{if(!(f.s>=0))P.push(['Invalid folder size',f.path]);if(f.p!=null&&!D.folders[f.p])P.push(['Missing parent folder',f.path]);let k=f.p,h=0;while(k!=null&&h<64){k=D.folders[k]?.p;h++}if(h>=64)P.push(['Cyclic folder parent',f.path])});
+ VAL={records:D.files.length+D.folders.length,problems:P};
+}
+/* ---------- ATLAS Copilot: rule-based assistant over the index (no AI model, nothing leaves the page) ---------- */
+const STOP=new Set('show find me my all the a an of to for and with about related associated files file documents document docs folders folder which what where are is in on from that this any list'.split(' '));
+function ask(q){
+ const s=q.toLowerCase().trim(),R={intent:'',how:'',items:[],note:''};
+ const fol=i=>({k:'folder',i}),fil=o=>({k:'file',o});
+ if(!s){R.intent='Empty question';return R}
+ if(/(largest|biggest|heaviest).*(folder|director)/.test(s)){R.intent='Largest folders';R.how='Sorted the indexed folders by total size, skipping software dependency folders.';R.items=D.folders.map((f,i)=>[f,i]).filter(([f])=>f.d>=1&&!f.dev).sort((a,b)=>b[0].s-a[0].s).slice(0,12).map(([,i])=>fol(i))}
+ else if(/(largest|biggest|heaviest|large)/.test(s)){R.intent='Largest files';R.how='Sorted the files in this view by size.';R.items=[...D.files].sort((a,b)=>b.s-a.s).slice(0,15).map(fil)}
+ else if(/(unclassif|uncategor|no category|unknown)/.test(s)){R.intent='Unclassified files';R.how='Files whose category confidence is low or that sit under Needs review.';R.items=D.files.filter(o=>o.cf==='low'||o.a==='Needs review').slice(0,40).map(fil);R.note=`${N(D.totals.unclassified)} files in the full index have low confidence.`}
+ else if(/(duplicate|copies|same content)/.test(s)){R.intent='Duplicate candidates';R.how='Exact duplicate groups matched by SHA-256, largest reclaimable first.';R.items=D.dups.slice(0,15).map(g=>FBYID[g.files.find(id=>FBYID[id])]).filter(Boolean).map(fil);R.note=`${N(D.totals.dupGroups)} groups, ${B(D.totals.dupBytes)} reclaimable. Every copy is kept.`}
+ else if(/(changed|since|previous|last scan|new files|recent)/.test(s)){R.intent='Changes';R.how='Compared snapshots and read the move log.';R.note=`There is only one snapshot (${D.scannedAtText}), so ATLAS cannot list added or removed files yet. ${N(D.moves.length)} files were moved with your approval; ${N((D.pending||[]).length)} more are waiting. Below are the files in this view modified in the 30 days before the scan.`;R.items=D.files.filter(o=>D.scannedAt-o.mt<30*86400).sort((a,b)=>b.mt-a.mt).slice(0,20).map(fil)}
+ else if(/(explain|why|recommend)/.test(s)&&sel&&sel.fi!=null){const f=D.folders[sel.fi];R.intent='Recommendation for the selected folder';R.how='Read the folder record: protection, category evidence and status.';R.note=f.pr?`${f.n} is protected: it already looks organized, so it stays as it is.`:f.a?`${f.n} reads as ${f.a} › ${f.sub} from its name. In the proposed view it appears there as a reference; the folder itself does not move.`:`${f.n} has no clear category from its name, so it is left for your review.`;R.items=[fol(sel.fi)]}
+ else if(/(explain|why|recommend)/.test(s)){R.intent='Explain a recommendation';R.how='Needs a selected folder.';R.note='Select a folder first (in the Atlas, Explorer or Review), then ask again.'}
+ else{const toks=s.split(/[^a-z0-9.+#]+/).filter(t=>t.length>1&&!STOP.has(t));R.intent=toks.length?'Search: '+toks.join(' '):'Search';R.how='Matched every word against folder names, paths, file names and categories, then ranked by how many words matched.';
+  if(toks.length){
+   const fs=D.folders.map((f,i)=>[i,toks.filter(t=>(f._l+' '+(f.a||'')+' '+(f.sub||'')).toLowerCase().includes(t)).length]).filter(x=>x[1]&&!D.folders[x[0]].dev).sort((a,b)=>b[1]-a[1]||D.folders[b[0]].s-D.folders[a[0]].s).slice(0,10).map(([i])=>fol(i));
+   const fl=D.files.map(o=>[o,toks.filter(t=>(o._l+' '+o.sub).toLowerCase().includes(t)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]||b[0].s-a[0].s).slice(0,20).map(([o])=>fil(o));R.items=[...fs,...fl]}}
+ // verification gate: keep only references that exist in the loaded index
+ const before=R.items.length;R.items=R.items.filter(it=>it.k==='file'?FBYID[it.o?.id]===it.o:!!D.folders[it.i]);R.checked=before;R.rejected=before-R.items.length;return R}
+function renderAsk(q){
+ const R=q!=null?ask(q):null;
+ $('#v-ask').innerHTML=`<div class="ask"><div class="ph"><div><div class="eyebrow">ATLAS Copilot · rule-based</div><h1>Ask about your files</h1><p>Keyword and rule matching over this snapshot. It is not an AI model, and your question never leaves this page. Every answer links to real index entries.</p></div></div>
+ <form id="askF"><input id="askQ" placeholder="e.g. show my documents related to Azure SQL" aria-label="Question" value="${esc(q||'')}"><button>Ask</button></form>
+ <div class="chips">${['Show my documents related to Azure SQL','Show the largest folders','Which files remain unclassified?','What changed since the previous scan?','Show duplicate files','Explain the recommendation for this folder'].map(x=>`<button data-ask="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+ ${R?`<div class="ans"><div class="eyebrow">${esc(R.intent)}</div>${R.note?`<p>${esc(R.note)}</p>`:''}<ul class="list">${R.items.map(it=>it.k==='file'?`<li data-file="${esc(it.o.id)}"><span>${esc(it.o.n)}</span><span class="path">${esc(short(D.folders[it.o.f].path))}</span><span class="num mute">${B(it.o.s)}</span></li>`:`<li data-folder="${it.i}"><span>${icon('explorer')} ${esc(D.folders[it.i].n)}</span><span class="path">${esc(short(D.folders[it.i].path))}</span><span class="num mute">${B(D.folders[it.i].s)}</span></li>`).join('')||'<li class="mute" style="cursor:default">No matching entries in this snapshot.</li>'}</ul>
+  <p class="note">How: ${esc(R.how)} Checked ${N(R.checked||0)} references against the index${R.rejected?`, rejected ${N(R.rejected)}`:', all valid'}.</p></div>`:''}</div>`;
+}
+/* ---------- self-test: checks that can fail, run in the page against the real index ---------- */
+function renderSelftest(){
+ const T=[],t=(name,ok,detail)=>T.push([name,!!ok,detail]);
+ t('Index loads and validates',VAL.problems.length===0,`${N(VAL.records)} records, ${N(VAL.problems.length)} problems${VAL.problems.length?': '+VAL.problems.slice(0,3).map(p=>p.join(' ')).join('; '):''}`);
+ const r1=(()=>{const q=D.files[0]._l;$('#pq').value=q;runPal();const f=pIdx.find(x=>x.t==='file');return f&&f.o._l===q})();$('#pq').value='';t('Search ranks an exact file name first',r1,'Searched the first indexed file name');
+ const cat={};for(const a of D.areas)cat[a.a]=(cat[a.a]||0)+a.size;const sumCat=Object.values(cat).reduce((a,b)=>a+b,0),sumType=Object.values(D.byType).reduce((a,b)=>a+b[1],0);t('Storage by category has no double counting',sumCat===sumType,`categories ${B(sumCat)} vs file types ${B(sumType)}`);
+ // atlas at several levels and sizes: labels never overlap, stay inside, stay outside the strips; length follows the metric
+ const cr=curRoot(),pr=proRoot(),lv=[cr,kidsOf(cr)[0],pr,kidsOf(pr)[0],kidsOf(kidsOf(pr)[0])[0]].filter(n=>n&&drillable(n));let ov=0,out=0,inner=0,mono=0,labs=0;const saved=SET.metric;
+ for(const met of ['files','size'])for(const [w,h] of [[900,600],[375,520]])for(const n of lv){SET.metric=met;const L=radialLayout(n,w,h);labs+=L.labels.length;const P=L.placed;
+  for(let i=0;i<P.length;i++){const a=P[i];if(a[0]<0||a[2]>w||a[1]<0||a[3]>h)out++;for(let j=i+1;j<P.length;j++){const b=P[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])ov++}
+   const cx=w/2,cy=h/2,nx=Math.max(a[0],Math.min(cx,a[2])),ny=Math.max(a[1],Math.min(cy,a[3]));if(Math.hypot(nx-cx,ny-cy)<L.Rin+L.Lmax-1)inner++}
+  const s=[...L.strips].sort((a,b)=>a.v-b.v);for(let i=1;i<s.length;i++)if(s[i].len<s[i-1].len-1e-9)mono++}
+ SET.metric=saved;
+ t('Atlas labels never overlap',ov===0,`${N(labs)} labels over ${lv.length} levels × 2 metrics × 2 sizes, ${ov} overlaps`);
+ t('Atlas labels stay inside the view and clear of the strips',out===0&&inner===0,`${out} outside, ${inner} over the strips`);
+ t('Atlas strip length follows the metric',mono===0,`${mono} ordering errors`);
+ // 3D landscape: treemap areas follow the metric exactly; blocks stay on their platform; nothing overlaps
+ let lOv=0,lOut=0,lErr=0,lN=0;const ovB=(a,b)=>a.x<b.x+b.w-1e-6&&a.x+a.w>b.x+1e-6&&a.z<b.z+b.d-1e-6&&a.z+a.d>b.z+1e-6;
+ for(const met of ['files','size'])for(const n of lv){SET.metric=met;const ks=kidsOf(n).filter(k=>metricV(k)>0),tot=ks.reduce((t,k)=>t+metricV(k),0);for(const r of squarify(ks,0,0,LW,LD,metricV))if(Math.abs(r.w*r.h/(LW*LD)-metricV(r.it)/tot)>1e-6)lErr++;
+  const L=landLayout(n);lN+=L.plats.length+L.blocks.length;const top=[...L.plats,...L.blocks.filter(b=>!b.pl)];for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++)if(ovB(top[i],top[j]))lOv++;
+  for(const p of L.plats){const ks2=L.blocks.filter(b=>b.pl===p);for(const b of ks2)if(b.x<p.x-1e-6||b.z<p.z-1e-6||b.x+b.w>p.x+p.w+1e-6||b.z+b.d>p.z+p.d+1e-6)lOut++;for(let i=0;i<ks2.length;i++)for(let j=i+1;j<ks2.length;j++)if(ovB(ks2[i],ks2[j]))lOv++}}
+ SET.metric=saved;
+ t('3D landscape: area follows the metric',lErr===0,`${lErr} areas off by more than 0.0001%`);
+ t('3D landscape: no overlaps, blocks stay on their platform',lOv===0&&lOut===0,`${N(lN)} objects over ${lv.length} levels × 2 metrics, ${lOv} overlaps, ${lOut} outside`);
+ // knowledge network: every relation joins two real nodes, has a type and evidence; the layout is the same every time
+ if(!NET)NET=buildNet();const badE=NET.edges.filter(e=>!NET.byId.has(e.a.id)||!NET.byId.has(e.b.id)||!ETYPE[e.type]||!e.why).length,badN=NET.nodes.filter(x=>(x.kind==='file'&&FBYID[x.file.id]!==x.file)||(x.fi!=null&&!D.folders[x.fi])).length;
+ t('Knowledge network uses only real records',badE===0&&badN===0,`${N(NET.nodes.length)} nodes, ${N(NET.edges.length)} relations, ${badE+badN} invalid`);
+ const N2=buildNet();let drift=0;N2.nodes.forEach((x,i)=>{for(let j=0;j<3;j++)drift=Math.max(drift,Math.abs(x.p[j]-NET.nodes[i].p[j]))});
+ t('Knowledge network layout is deterministic',drift<1e-6,`largest position change between two runs: ${drift.toExponential(1)}`);
+ // scan roots: none is counted inside another
+ const RT=D.folders.filter(f=>f.d===0),nested=RT.filter(a=>D.folders.some(f=>f.d>0&&f.path===a.path)).length,sumR=RT.reduce((x,f)=>x+f.c,0);
+ t('Scan roots do not overlap',nested===0&&sumR===D.totals.files,`${RT.length} roots, ${nested} indexed inside another; root file counts sum to ${N(sumR)} of ${N(D.totals.files)}`);
+ const G3=gl3();if(G3?.placed?.length){let o3=0;const P3=G3.placed;for(let i=0;i<P3.length;i++)for(let j=i+1;j<P3.length;j++){const a=P3[i],b=P3[j];if(a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1])o3++}t('3D labels on screen never overlap',o3===0,`${P3.length} labels in the last 3D frame, ${o3} overlaps`)}
+ else T.push(['3D labels on screen never overlap',null,'Not run: open a 3D model first, then run the self-test again']);
+ let sym=0;for(let i=0;i<REL.length;i++)for(let j=0;j<REL.length;j++)if(REL[i][j]!==REL[j][i])sym++;t('Relationship matrix is symmetric',sym===0,`${REL.length}×${REL.length} topics, ${sym} mismatches`);
+ const A=ask('show the largest folders');t('Copilot answers only with real references',A.items.length>0&&A.rejected===0,`${A.items.length} folders returned`);
+ t('Nothing in the page can change files',!document.querySelector('[data-move],[data-delete],[data-rename]'),'No move, rename or delete controls exist');
+ const txt=document.body.innerText;t('No space-theme words in the interface',!/\b(planet|galaxy|orbit|universe|moon|solar)\w*/i.test(txt),'Searched every visible label');
+ $('#v-selftest').innerHTML=`<div class="ph"><div><div class="eyebrow">Self-test</div><h1>Checks run in your browser</h1><p>Against the loaded index. Each check can fail.</p></div></div><table><tr><th>Check</th><th>Result</th><th>Detail</th></tr>${T.map(([n,ok,d])=>`<tr><td>${esc(n)}</td><td class="${ok==null?'mute':ok?'ok':'bad'}">${ok==null?'Not run':ok?'Pass':'Fail'}</td><td class="mute">${esc(d)}</td></tr>`).join('')}</table>`;
+ return T;
+}
+/* ---------- settings ---------- */
+function openSettings(open){const d=$('#setDlg');if(!open){d.hidden=true;return}$('#sMet').value=SET.metric;$('#sM').checked=SET.motion;$('#sL').checked=SET.labels;
+ $('#sInfo').textContent=reduceOS?'Your system asks for reduced motion, so ATLAS stays still whatever this says.':'';d.hidden=false;$('#sMet').focus()}
+function saveSettings(){Object.assign(SET,{metric:$('#sMet').value,motion:$('#sM').checked,labels:$('#sL').checked});store.set('settings',SET);applyMotion();rerender()}
+
+/* ---------- modes, views, wiring ---------- */
+function setView(v,quiet){view=v;$('#vCur').setAttribute('aria-pressed',v==='cur');$('#vPro').setAttribute('aria-pressed',v==='pro');chain=[rootNode()];sel=null;mapPath=[];EX.cur=null;hideInfo();if(!quiet){crumbs();rerender()}}
+const R={overview:renderOverview,atlas:renderAtlas,explorer:renderExplorer,knowledge:renderKnowledge,projects:renderProjects,collections:renderCollections,relations:renderRelations,storage:renderStorage,review:renderReview,dups:renderDups,timeline:renderTimeline,ask:()=>renderAsk(null),sources:renderSources,scans:renderScans,selftest:renderSelftest};
+function rerender(){R[mode]?.()}
+function setMode(m,quiet){
+ mode=m;
+ if(m==='explorer'&&chain.length>1){const last=chain.at(-1);if(drillable(last)&&!['cluster','more'].includes(last.kind)){EX.cur=chain.map(n=>n.key).join('/');for(let u=EX.cur;u.includes('/');u=u.slice(0,u.lastIndexOf('/')))EX.open.add(u)}}
+ document.querySelectorAll('#navModes [data-mode]').forEach(a=>{if(a.dataset.mode===m)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+m));
+ try{history.replaceState(null,'','#'+m)}catch{}
+ crumbs();status();$('#nav').classList.remove('open');if(!quiet||m!=='atlas')rerender();
+}
+function status(){const t=D.totals;$('#status').innerHTML=`<span><b>READ-ONLY</b></span><span class="hideS">SCOPE ${D.roots.length} FOLDERS</span><span>SCAN <b>${esc(D.scannedAtText)}</b></span><span class="hideS">${N(D.files.length)} OF ${N(t.files)} FILES IN VIEW</span><span>SNAPSHOT · NOT LIVE</span><span class="hideS">${view==='cur'?'CURRENT':'PROPOSED'}</span>`}
+let pendingAdd=[];
+function afterCollChange(){COLL&&rerender();if(sel)showInfo(sel);const b=document.getElementById('exSelBar');if(b)b.innerHTML=selBar()}
+function bind(){
+ $('#setBtn').onclick=()=>openSettings(true);
+ $('#setForm').onsubmit=e=>{e.preventDefault();saveSettings();openSettings(false);$('#setBtn').focus()};
+ $('#setDlg').onclick=e=>{if(e.target.id==='setDlg')openSettings(false)};
+ const grip=$('#grip'),setW=w=>{w=Math.max(260,Math.min(640,w));$('#insp').style.width=w+'px';store.set('inspW',w)};
+ if(store.get('inspW',0))$('#insp').style.width=store.get('inspW')+'px';
+ grip.addEventListener('pointerdown',e=>{grip.setPointerCapture(e.pointerId);const x0=e.clientX,w0=$('#insp').offsetWidth,mv=ev=>setW(w0-(ev.clientX-x0)),upf=()=>{grip.removeEventListener('pointermove',mv);grip.removeEventListener('pointerup',upf)};grip.addEventListener('pointermove',mv);grip.addEventListener('pointerup',upf)});
+ grip.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')setW($('#insp').offsetWidth+24);if(e.key==='ArrowRight')setW($('#insp').offsetWidth-24)});
+ document.addEventListener('toggle',e=>{if(e.target.classList?.contains('vmenu'))VOPEN=e.target.open},true);
+ document.addEventListener('change',e=>{
+  if(opt3(e))return;
+  const pk=e.target.closest('[data-pick]');if(pk){pk.checked?EX.sel.add(pk.dataset.pick):EX.sel.delete(pk.dataset.pick);const b=document.getElementById('exSelBar');if(b)b.innerHTML=selBar();return}
+  if(e.target.id==='exType'||e.target.id==='exFlag'){EX[e.target.id==='exType'?'type':'flag']=e.target.value;renderExplorer();return}
+  const add=e.target.id==='addTo'?[...EX.sel]:e.target.dataset.addone?[e.target.dataset.addone]:null;if(!add)return;const v=e.target.value;if(!v)return;
+  if(v==='__new'){pendingAdd=add;setMode('collections');requestAnimationFrame(()=>{$('#ncName').focus();$('#ncName').placeholder=`Name for a new collection with ${add.length} file${add.length>1?'s':''}`});return}
+  addToColl(v,add);if(e.target.id==='addTo')EX.sel.clear();afterCollChange()});
+ document.addEventListener('submit',e=>{
+  if(e.target.id==='newColl'){e.preventDefault();const n=$('#ncName').value.trim().slice(0,60);if(!n||n.startsWith('__'))return;addToColl(n,pendingAdd);pendingAdd=[];EX.sel.clear();collCur=n;renderCollections();return}
+  if(e.target.id==='askF'){e.preventDefault();renderAsk($('#askQ').value);$('#askQ').focus()}});
+ // first pass (capture): controls that must not also select a row
+ document.addEventListener('click',e=>{
+  if(e.target.closest('[data-pick]'))return;
+  if(act3(e)){e.stopPropagation();return}
+  const kt=e.target.closest('[data-kxt]');if(kt){e.stopPropagation();KXT=kt.dataset.kxt;renderKnowledge();return}
+  const dc=e.target.closest('[data-dec]');if(dc){e.stopPropagation();const f=D.folders[+dc.dataset.dec],d=DEC();d[f.path]=d[f.path]===dc.dataset.v?undefined:dc.dataset.v;if(!d[f.path])delete d[f.path];store.set('decisions',d);renderReview();return}
+  if(e.target.id==='clrSel'){EX.sel.clear();rerender();return}
+  if(e.target.id==='delColl'){const c=CUST();delete c[collCur];store.set('collections',c);collCur='Bookmarks';renderCollections();return}
+  const bm=e.target.closest('[data-bm]');if(bm){const s=BM(),id=bm.dataset.bm;s.has(id)?s.delete(id):s.add(id);store.set('bookmarks',[...s]);afterCollChange();return}
+  const co=e.target.closest('[data-coll]');if(co){collCur=co.dataset.coll;renderCollections();return}
+  const bar=e.target.closest('.bars [data-m]');if(bar){tlMonth=tlMonth===bar.dataset.m?null:bar.dataset.m;renderTimeline();return}
+  const ak=e.target.closest('[data-ask]');if(ak){renderAsk(ak.dataset.ask);return}
+  const kx=e.target.closest('[data-kx]');if(kx){KX=+kx.dataset.kx;setMode('knowledge');$('#v-knowledge').scrollTop=0;return}
+  const rc=e.target.closest('[data-rc]');if(rc){const [i,j]=rc.dataset.rc.split(',').map(Number);showRel(i,j);return}
+  const pj=e.target.closest('[data-proj]');if(pj){PJ=+pj.dataset.proj;select(folderNode(PJ));document.querySelectorAll('[data-proj]').forEach(c=>c.setAttribute('aria-current',+c.dataset.proj===PJ));return}
+  const tr=e.target.closest('#colT [data-row],#tlT [data-row],#kxT [data-row],#exT [data-row]');if(tr){select(tr.closest('#colT,#tlT,#kxT,#exT')._rows[+tr.dataset.row]);return}
+  const md=e.target.closest('[data-mode]');if(md&&!md.closest('#navModes')){setMode(md.dataset.mode);return}
+  const sa=e.target.closest('[data-act=settings]');if(sa){e.preventDefault();openSettings(true);return}
+ },true);
+ $('#navModes').onclick=e=>{const a=e.target.closest('[data-mode]');if(a){e.preventDefault();setMode(a.dataset.mode)}};
+ $('#railBtn').onclick=()=>{const r=$('#nav').classList.toggle('rail');$('#railBtn').setAttribute('aria-label',r?'Expand sidebar':'Collapse sidebar');$('#railBtn .lbl').textContent=r?'Expand sidebar':'Collapse sidebar';$('#railBtn svg').innerHTML=r?'<path d="m9 6 6 6-6 6"/>':'<path d="m15 6-6 6 6 6"/>'};
+ $('#menuBtn').onclick=()=>{const o=$('#nav').classList.toggle('open');$('#menuBtn').setAttribute('aria-expanded',o)};
+ $('#vCur').onclick=()=>setView('cur');$('#vPro').onclick=()=>setView('pro');
+ $('#openPal').onclick=()=>palette(true);
+ $('#pal').onclick=e=>{if(e.target.id==='pal')palette(false);const o=e.target.closest('[role=option]');if(o)choose(pIdx[+o.dataset.k])};
+ let pT=0;$('#pq').oninput=()=>{clearTimeout(pT);pT=setTimeout(()=>{pT=0;runPal()},90)};
+ $('#pq').onkeydown=e=>{if(e.key==='ArrowDown'){pSel=Math.min(pIdx.length-1,pSel+1);markPal();e.preventDefault()}else if(e.key==='ArrowUp'){pSel=Math.max(0,pSel-1);markPal();e.preventDefault()}else if(e.key==='Enter'){if(pT){clearTimeout(pT);pT=0;const k=pSel;runPal();pSel=Math.min(k,pIdx.length-1)}choose(pIdx[pSel])}else if(e.key==='Escape')palette(false);else if(e.key==='Tab')e.preventDefault()};
+ $('#crumbs').onclick=e=>{const b=e.target.closest('[data-lv]');if(!b||mode!=='atlas')return;chain=chain.slice(0,+b.dataset.lv+1);sel=chain.length>1?chain.at(-1):null;if(!sel)hideInfo();refocus()};
+ $('#iClose').onclick=()=>{sel=null;hideInfo();if(mode==='atlas')atHi(null)};
+ // atlas interactions (delegated, bound once)
+ const V=$('#v-atlas');
+ V.addEventListener('click',e=>{
+  const tb=e.target.closest('[data-atab]');if(tb){ATAB=tb.dataset.atab;if(ATAB==='storage'&&SET.metric!=='size'){SET.metric='size';store.set('settings',SET)}lastAnim='';renderAtlas();return}
+  const mt=e.target.closest('[data-metric]');if(mt){SET.metric=mt.dataset.metric;store.set('settings',SET);renderAtlas();return}
+  if(e.target.id==='aUp'){up();return}if(e.target.id==='aReset'){chain=[chain[0]];sel=null;NSEL=null;NPATH=null;NOPT.local=false;hideInfo();TOPEN.clear();CAMO={...CAMD};if(T)T.fitted=false;refocus();return}
+  const s=e.target.closest('[data-i].strip');if(s){const n=AT.strips[+s.dataset.i].n;if(sel&&sel.key===n.key&&drillable(n))enter(n);else select(n);return}
+  const sc=e.target.closest('[data-sec]');if(sc){const n=AT.secs[+sc.dataset.sec];drillable(n)?enter(n):select(n);return}
+  const li=e.target.closest('[data-li]');if(li){select(AT.strips[+li.dataset.li].n);return}
+  const tn=e.target.closest('[data-t]');if(tn){const r=AT.trows[+tn.dataset.t];if(drillable(r.n)){TOPEN.has(r.uid)?TOPEN.delete(r.uid):TOPEN.add(r.uid)}sel=r.n;showInfo(r.n);topology();return}});
+ V.addEventListener('dblclick',e=>{const s=e.target.closest('[data-i].strip');if(s){const n=AT.strips[+s.dataset.i].n;if(drillable(n))enter(n)}});
+ V.addEventListener('keydown',e=>{const sc=e.target.closest('[data-sec]');if(sc&&(e.key==='Enter'||e.key===' ')){e.preventDefault();const n=AT.secs[+sc.dataset.sec];drillable(n)?enter(n):select(n)}
+  const tn=e.target.closest('[data-t]');if(tn&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tn.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
+ V.addEventListener('pointerover',e=>{if(ATAB!=='radial')return;const s=e.target.closest('.strip[data-i],[data-li]'),sc=e.target.closest('[data-sec]');const T=$('#tip');
+  if(!s&&!sc){return}const i=s?+(s.dataset.i??s.dataset.li):null,n=s?AT.strips[i].n:AT.secs[+sc.dataset.sec];atHi(s?{i}:{sec:+sc.dataset.sec});
+  const r=$('#atl').getBoundingClientRect();T.style.display='block';T.innerHTML=`${esc(n.label)}<div class="num mute">${n.kind==='file'?B(n.s):N(n.c||0)+' files · '+B(n.s)}</div>${drillable(n)?'<div class="mute" style="font-size:11px">'+(s?'Click to select, again to open':'Click to open')+'</div>':''}`;
+  T.style.left=Math.min(e.clientX-r.left+14,r.width-240)+'px';T.style.top=(e.clientY-r.top+14)+'px'});
+ V.addEventListener('pointerout',e=>{if(ATAB!=='radial')return;if(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('.strip,[data-sec],[data-li]'))return;const T=$('#tip');if(T)T.style.display='none';atHi(selT())});
+ new ResizeObserver(()=>{if(mode==='atlas'&&ATAB==='radial'&&$('#atl'))radial()}).observe(V);
+ // views: delegated clicks for shared row types
+ document.addEventListener('click',async e=>{
+  const c=e.target.closest('[data-copy]');if(c){try{await navigator.clipboard.writeText(c.dataset.copy);c.textContent='Copied'}catch{c.textContent='Copy blocked here'}return}
+  const fl=e.target.closest('[data-file]');if(fl&&FBYID[fl.dataset.file]){const o=FBYID[fl.dataset.file];focusFolder(o.f,o);return}
+  const fo=e.target.closest('[data-folder]');if(fo){focusFolder(+fo.dataset.folder);return}
+  const ls=e.target.closest('[data-list]');if(ls){const i=+ls.dataset.list;setView('cur',true);EX.cur=['L',...pathTo(i).map(k=>'d'+k)].join('/');for(let u=EX.cur;u.includes('/');u=u.slice(0,u.lastIndexOf('/')))EX.open.add(u);setMode('explorer');return}
+  const pa=e.target.closest('[data-path]');if(pa&&PIDX[pa.dataset.path]!=null){focusFolder(PIDX[pa.dataset.path]);return}
+  const mo=e.target.closest('[data-more]');if(mo){const it=$('#iBody')._more[+mo.dataset.more];drillable(it)?enter(it):select(it);return}
+  const ar=e.target.closest('[data-area]');if(ar&&!ar.closest('#v-atlas')){focusArea(ar.dataset.area,ar.dataset.sub);return}
+  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+  const fr=e.target.closest('[data-fol]');if(fr){select(folderNode(+fr.dataset.fol));return}
+ });
+ $('#v-explorer').addEventListener('click',e=>{if(e.target.closest('[data-pick]'))return;
+  const r=e.target.closest('.row');if(r){const u=r.dataset.uid,n=$('#v-explorer')._tn[u];if(EX.cur===u&&EX.open.has(u))EX.open.delete(u);else EX.open.add(u);EX.cur=u;renderExplorer();if(n)select(n);return}
+  const s=e.target.closest('[data-sort]');if(s){const k=s.dataset.sort;EX.sort=[k,EX.sort[0]===k?-EX.sort[1]:['n','t','c'].includes(k)?1:-1];renderExplorer()}});
+ $('#v-storage').addEventListener('click',e=>{const b=e.target.closest('[data-tl]');if(b){mapPath=mapPath.slice(0,+b.dataset.tl);renderStorage();return}
+  const st=e.target.closest('[data-stab]');if(st){STAB=st.dataset.stab;renderStorage();return}
+  if(e.target.closest('[data-up]')){mapPath.pop();renderStorage();return}
+  const d=e.target.closest('#tm [data-i]');if(!d)return;const it=$('#tm')._items[+d.dataset.i];select(it);
+  if(drillable(it)){mapPath.push(...$('#tm')._paths[+d.dataset.i]);renderStorage()}});
+ new ResizeObserver(()=>mode==='storage'&&$('#tm')&&(STAB==='treemap'?treemap:sunburst)(curStorageNode())).observe($('#v-storage'));
+ addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();palette($('#pal').hidden);return}
+  if(!$('#setDlg').hidden){if(e.key==='Escape')openSettings(false);return}
+  if(!$('#pal').hidden)return;
+  if(e.key==='Escape'){if(sel){sel=null;hideInfo();if(mode==='atlas')atHi(null)}return}
+  if(e.target.matches('input,select,textarea'))return;
+  if(e.key==='/'){e.preventDefault();palette(true);return}
+  if(mode==='atlas'&&e.key==='Backspace'){e.preventDefault();up()}});
+}
+function curStorageNode(){let n=rootNode();for(const k of mapPath){const c=kidsOf(n).find(x=>x.key===k);if(!c)break;n=c}return n}
+function go(t){if(t==='explorer-low'){EX.flag='low';setMode('explorer');return}if(MODES.some(m=>m[0]===t)){setMode(t);return}setMode('review');requestAnimationFrame(()=>document.getElementById(t)?.scrollIntoView({block:'start'}))}
+}
+</script>
+</body>
+</html>
