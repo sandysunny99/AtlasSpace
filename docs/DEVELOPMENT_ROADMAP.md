@@ -7,7 +7,7 @@ Revised with the owner on 2026-12-11. Principle: stabilise the explorer first, a
 | 0–1 | Baseline, audit, research, plan | Done (PR 1) |
 | 2 | Core stabilisation: mover junction fix, undo, hashing speed, CSP, CI | Done (PR 2) |
 | 3 | **Full explorer and premium UI** on the Python backend, real file system, charcoal-orange design | Done on branch `claude/atlasspace-v2-spatial-intelligence`, awaiting review |
-| 4 | Storage and spatial intelligence | In progress: index, storage and duplicates done (tasks 1–4) |
+| 4 | Storage and spatial intelligence | In progress: index, storage, duplicates (tasks 1–4) and virtual scrolling (task 7, list view) done |
 | 5 | Local AI intelligence | Planned |
 | 6 | Agentic AtlasSpace | Planned |
 | 7 | Desktop migration (Tauri + Python sidecar, ADR-007) | Planned |

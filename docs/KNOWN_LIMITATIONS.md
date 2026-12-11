@@ -9,7 +9,8 @@
 - Previews: text (first 64 KB) and images (PNG, JPEG, GIF, WebP, BMP up to 50 MB). No PDF, Office, video or audio preview yet. SVG is never previewed (it can contain scripts).
 - Search matches file names under the current folder, stops at 300 results or 4 seconds, and says so. No content search yet.
 - Folder size stops after 4 seconds on very large trees and labels the result as a minimum.
-- Lists over 2,000 items render the first 2,000 with a "Show all" button (no virtual scrolling yet).
+- List view scrolls virtually (only visible rows are drawn). Grid view still renders the first 2,000 cards, then "Show all".
+- A folder lists at most 50,000 items (the status bar says when it has more). Opening a 50,000-item folder took about 2.4 s on the owner's laptop, most of it in the server reading file details.
 - No file-system watching: the view refreshes after your own operations, on F5 and when the window regains focus.
 - Links and junctions are shown but never followed; they cannot be renamed, moved or recycled from AtlasSpace.
 - Not tested with screen readers, in Firefox or Safari, on macOS or Linux, with network drives or with paths over 260 characters.
