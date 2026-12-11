@@ -1,0 +1,19 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-11T00:00:00Z",
+    "component": {"type": "application", "name": "AtlasSpace", "version": "0.1.0-baseline"}
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "three",
+      "version": "0.170.0",
+      "purl": "pkg:npm/three@0.170.0",
+      "licenses": [{"license": {"id": "MIT"}}],
+      "externalReferences": [{"type": "distribution", "url": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js"}]
+    }
+  ]
+}
