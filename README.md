@@ -22,11 +22,13 @@ Years of Downloads, Desktop and cloud-synced folders turn into a pile nobody wan
 | Empty and generically named folder detection | Verified | test 5 |
 | Rule-based topic classification and proposed moves | Implemented | Rules are filename/folder-name regexes, not content |
 | Approved-only, non-overwriting moves with a reversible log | Verified | test 6 (outside-root, changed, missing, existing and unapproved cases all refused) |
+| Moves refuse junction/symlink escapes; `--undo` reverses logged moves | Verified | `tests/test_moves.py` |
+| Hostile file names render as text in every view | Verified | `tests/test_app_hostile_names.py` (needs Playwright; skipped otherwise) |
 | Web app: 3D landscape, layers, storage top view, 3D knowledge network, 2D topology/radial fallbacks, file explorer, search, duplicate and storage reports, built-in self-test | Verified on synthetic data | In-app self-test 16/16, no console errors (headless Chromium) |
 
 ## Planned (not built)
 
-Desktop packaging, incremental indexing, full-text and semantic search, local AI classification, near-duplicate images, an undo command, agentic automation with approval. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
+Desktop packaging, incremental indexing, full-text and semantic search, local AI classification, near-duplicate images, agentic automation with approval. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Architecture (current)
 
@@ -46,7 +48,7 @@ Details: [docs/ARCHITECTURE_CURRENT.md](docs/ARCHITECTURE_CURRENT.md).
 
 ## Tech stack
 
-Python 3.12+ standard library only (scanner). Vanilla HTML/CSS/JS in one file (app), three.js r170 loaded from jsDelivr. No build step, no server, no database.
+Python 3.12+ standard library only (scanner). Vanilla HTML/CSS/JS in one file (app), three.js r170 bundled in `app/vendor/`. No build step, no server, no database.
 
 ## Quick start
 
@@ -66,12 +68,12 @@ Moving files is a separate, explicit step: see [Build and setup](docs/BUILD_AND_
 ## Tests
 
 ```powershell
-python -I -m unittest discover -s tests -v
+python -I -W error -m unittest discover -s tests -v
 ```
 
 ## Security and privacy
 
-- Local only. The scanner makes no network calls; the app fetches only `data.json` and three.js from jsDelivr.
+- Local only. The scanner makes no network calls; the app loads only files from its own folder (enforced by a Content-Security-Policy).
 - Scan output contains your real paths and file names. It is git-ignored; never publish it.
 - No delete operation exists. Moves never overwrite, stay on the same drive and inside the scanned roots, and are logged.
 

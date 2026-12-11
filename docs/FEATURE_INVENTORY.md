@@ -19,7 +19,7 @@ Status key: **Verified** (tested here) · **Implemented, unverified** · **Parti
 | Delete | Not implemented | By design |
 | Duplicate detection | Verified | Exact (SHA-256); no near-duplicates |
 | Organization recommendations | Implemented | Proposed manifest; "Proposed" view in app |
-| Undo / recovery | Partial | Log has from/to; no undo command yet |
+| Undo / recovery | Yes | `apply_moves.py --undo` reverses logged moves with the same checks |
 | Persistent app state | Verified | UI settings in `localStorage` |
 | AI classification | Not implemented | "Copilot" is deterministic keyword search over the index, no LLM |
 | Real OS integration | Partial | Windows attributes for cloud-only files; no file watching, no shell integration |

@@ -7,7 +7,7 @@ Local-first spatial file management: read-only scanning, a 3D/2D explorer, stora
 - `scanner/scan_universe.py` read-only metadata scan → `file_index.csv`, `folder_index.json`, `scan_meta.json`
 - `scanner/analyze_universe.py` classify, hash duplicates, propose moves → `universe_data.json`, `REPORT.md`, manifests
 - `scanner/apply_moves.py` apply approved move IDs only → `movement_log.csv`
-- `app/index.html` single-file app (vanilla JS, three.js r170 from jsDelivr); reads `app/data.json`
+- `app/index.html` single-file app (vanilla JS, three.js r170 bundled in `app/vendor/`); reads `app/data.json`
 - `tests/test_pipeline.py` end-to-end test on a synthetic tree
 
 ## Commands

@@ -18,6 +18,9 @@ python -I -m http.server 8000 --bind 127.0.0.1 --directory app
 ```powershell
 python -I scanner/apply_moves.py out approved.txt --dry-run
 python -I scanner/apply_moves.py out approved.txt
+# undo: moves each listed ID back to where it was, with the same checks
+python -I scanner/apply_moves.py out approved.txt --undo --dry-run
+python -I scanner/apply_moves.py out approved.txt --undo
 ```
 Every attempt is appended to `out/movement_log.csv` with `from` and `to`.
 

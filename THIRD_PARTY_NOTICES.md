@@ -1,9 +1,9 @@
 # Third-party notices
 
-AtlasSpace v0.1 uses one third-party component at runtime. It is loaded from a CDN, not bundled.
+AtlasSpace v0.1 uses one third-party component at runtime. It is bundled in `app/vendor/` with its licence (`LICENSE-three.txt`).
 
 ## three.js r170
-- Source: https://github.com/mrdoob/three.js (tag `r170`), file `build/three.module.min.js`, via `https://cdn.jsdelivr.net/npm/three@0.170.0/`
+- Source: https://github.com/mrdoob/three.js (tag `r170`), file `build/three.module.min.js`, taken from the npm tarball `three-0.170.0.tgz` (sha512 matched the registry)
 - License: MIT
 - Copyright © 2010-2024 three.js authors
 - Modified: no
