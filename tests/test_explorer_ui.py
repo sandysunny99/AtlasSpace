@@ -4,7 +4,7 @@ Covers navigation, keyboard use, rename, copy/paste with a name conflict, undo, 
 error states, the command palette, a narrow (phone) layout, reduced motion and console errors.
 Set ATLASSPACE_SCREENSHOTS=<folder> to save screenshots. Needs Python Playwright with Chromium; skipped otherwise.
 """
-import os, sys, tempfile, threading, unittest
+import os, time, sys, tempfile, threading, unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
@@ -214,6 +214,36 @@ class ExplorerUI(unittest.TestCase):
             pg.wait_for_function("() => document.querySelectorAll('.dgroup').length === 1", timeout=15000)
             self.assertEqual(sum(os.path.exists(os.path.join(self.work, *r.split("/"))) for r in
                                  ("Camera/IMG_0101.png", "Backup/IMG_0101.png", "Backup/old/IMG_0101 copy.png")), 1)
+        self.assertEqual(self.errors, [])
+
+    def test_big_folder_scrolls_virtually(self):
+        big = os.path.join(self.work, "Big")
+        os.makedirs(big, exist_ok=True)
+        for i in range(6000):
+            open(os.path.join(big, f"log-{i:05d}.txt"), "wb").close()
+        pg = self.open()
+        pg.click("#side >> text=Work")
+        pg.wait_for_function("() => document.querySelector('#crumbs').textContent.includes('Work')")
+        t0 = time.time()
+        pg.dblclick("#files [title='Big']")
+        pg.wait_for_selector("#files .vrow")
+        load_ms = (time.time() - t0) * 1000
+        drawn = pg.locator("#files [data-i]").count()
+        self.assertLess(drawn, 120)  # only the rows on screen exist
+        self.assertEqual(pg.eval_on_selector(".vpad", "e => e.offsetHeight"), 6000 * 32)
+        pg.focus("#files")
+        pg.keyboard.press("End")
+        pg.wait_for_selector("#files [title='log-05999.txt'][aria-selected=true]")
+        pg.keyboard.press("Home")
+        pg.wait_for_selector("#files [title='log-00000.txt'][aria-selected=true]")
+        pg.eval_on_selector("#files", "e => { e.scrollTop = 3000 * 32 }")
+        pg.wait_for_selector("#files [title='log-03000.txt']")
+        pg.keyboard.press("Control+a")
+        self.assertIn("6000 selected", pg.inner_text("#status"))
+        pg.keyboard.type("log-04")  # type-ahead jumps to a row that was not drawn
+        pg.wait_for_selector("#files [title='log-04000.txt'][aria-selected=true]")
+        self.assertLess(pg.locator("#files [data-i]").count(), 120)
+        print(f"\n  6000-item folder opened in {load_ms:.0f} ms (includes server listing)")
         self.assertEqual(self.errors, [])
 
     def test_narrow_layout(self):

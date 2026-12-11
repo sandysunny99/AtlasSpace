@@ -121,7 +121,7 @@ def entry(path, st=None, link=False):
             "cloud": is_cloud_only(st), "sensitive": not is_dir and is_sensitive(name, ext)}
 
 
-def list_dir(path, limit=20000):
+def list_dir(path, limit=50000):
     try:
         it = list(os.scandir(path))
     except FileNotFoundError:
