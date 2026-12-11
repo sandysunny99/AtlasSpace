@@ -80,3 +80,19 @@ Decision key: **Adopt** (use as a dependency), **Adapt** (reimplement the idea, 
 
 ## Additional projects found
 None added beyond the brief's list in this pass; a wider search is a Phase 2 task.
+
+
+## Phase 3 revisit (2026-12-11): what to reuse, and how
+Licences from the GitHub licence API on this date. Approach-level notes from each project's README and documentation; **source code was not read**, so module-level reuse is still unverified.
+
+| Project | Licence | Idea taken (no code copied) | Where |
+|---|---|---|---|
+| files-community/Files | MIT | Tabs per folder, side inspector, conflict prompt with Skip / Keep both, activity list for long operations | Explorer layout and `fs.plan` |
+| spacedriveapp/spacedrive | Apache-2.0 since 2026-08-21 (FSL and AGPL before) | Library index separate from the file system; jobs with progress and cancel | `Store.run` jobs; Phase 4 index |
+| qarmin/czkawka (core MIT) | MIT core | Staged duplicate search: size, then partial hash, then full hash | Phase 4 task 4 |
+| tagspaces/tagspaces | AGPL-3.0 | Tags kept outside the files (sidecar idea), reference only | Phase 5 tagging design |
+| QiuYannnn/Local-File-Organizer | MIT | Local model proposes names and folders; user reviews before anything moves | Phase 5, through `fs.plan` |
+| vasturiano/3d-force-graph | MIT | Force-directed 3D graph on three.js | Phase 4 task 6 (compare before adopting) |
+| BurntSushi/ripgrep | Unlicense OR MIT | Fast parallel walking with ignore rules; time and count budgets | `fs.walk` budgets; Rust path in Phase 7 |
+| affaan-m/ECC | MIT | Development workflow skills; not installed | – |
+| nextlevelbuilder/ui-ux-pro-max-skill | MIT | Design guidance (contrast, spacing, motion rules); not installed | UI_UX_DESIGN_SYSTEM |

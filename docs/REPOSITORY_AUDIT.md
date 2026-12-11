@@ -34,6 +34,7 @@ Audited: every tracked file at `main` (baseline `621a3b2`), read in full. Scanne
 | AS-13 | Info | – | No lint, type check or CI | – | Regressions unnoticed | ruff + GitHub Actions (tests, gitleaks) | CI green | Fixed (Phase 2): `.github/workflows/ci.yml` (ruff, tests, gitleaks) |
 | AS-14 | Info | `app/index.html` | 3D canvas not tested for accessibility | – | Screen-reader users get little from 3D | 2D views are the accessible path; keyboard and label tests | Playwright a11y check | Open |
 | AS-15 | Medium | `scanner/analyze_universe.py:143-160` | Duplicate candidates grouped by size only and hashed one by one; each first open costs ~16 ms under antivirus | `benchmarks/bench_scan.py 10000` | 10k files took 163 s | Hash on threads; later, partial hash of the first 64 KiB | Same duplicate groups; benchmark | Mitigated (Phase 2): 8-thread hashing, 10k 163 s → 10 s, 100k 134 s; partial hashing still open |
+| AS-16 | Low | `scanner/scan_universe.py` `is_sensitive` | Sensitive words matched as substrings, so "ead" hit "README" and "tax" hit "syntax" | Name a file README.md | Previews wrongly hidden, names wrongly redacted | Words of 4 letters or fewer must stand alone (plural allowed) | `tests/test_sensitive.py` | Fixed (Phase 3) |
 
 ## Confirmed safe behaviour
 - Scanner: metadata only, `follow_symlinks=False`, symlinks and junctions skipped, OneDrive recall attributes respected.

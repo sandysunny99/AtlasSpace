@@ -4,7 +4,7 @@ Never opens file contents: os.scandir + DirEntry.stat() read directory metadata 
 so OneDrive cloud-only placeholders are not hydrated. Symlinks/junctions are not followed.
 Usage: python -I scan_universe.py <output_dir> <root> [<root> ...]
 """
-import argparse, csv, json, os, stat, time
+import argparse, csv, json, os, re, stat, time
 from collections import defaultdict
 
 RECALL_ON_DATA_ACCESS = 0x400000
@@ -39,9 +39,14 @@ def category(ext):
     return EXT2CAT.get(ext, "Other")
 
 
+# Short words must stand alone ("ead" is in "readme", "tax" in "syntax"); longer ones may sit inside a name.
+_SHORT = re.compile(r"(?<![a-z])(?:" + "|".join(re.escape(w) for w in SENSITIVE_WORDS if len(w) <= 4) + r")s?(?![a-z])")
+_LONG = tuple(w for w in SENSITIVE_WORDS if len(w) > 4)
+
+
 def is_sensitive(name, ext):
     n = name.lower()
-    return ext in SENSITIVE_EXTS or n.startswith("id_rsa") or any(w in n for w in SENSITIVE_WORDS)
+    return ext in SENSITIVE_EXTS or n.startswith("id_rsa") or bool(_SHORT.search(n)) or any(w in n for w in _LONG)
 
 
 def scan(roots, outdir):

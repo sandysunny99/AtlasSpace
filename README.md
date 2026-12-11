@@ -2,11 +2,15 @@
 
 **Intelligent Spatial File Management.** *Your digital universe, intelligently organized.*
 
-AtlasSpace scans folders you choose, read-only, and shows them as an interactive 3D landscape, a knowledge network and a set of storage, duplicate and organization reports. It can propose a tidier folder structure, and it moves files only after you approve each move by ID.
+AtlasSpace is a local file manager with a spatial view. The explorer browses the folders you approve, with tabs, a folder tree, list and grid views, previews, search, copy, move, rename, Recycle Bin, conflict handling, progress, cancel and undo. A read-only scanner adds a 3D landscape, a knowledge network and storage, duplicate and organization reports.
 
-> **Status: v0.1 baseline (prototype).** It is a set of Python scripts plus a single-file web app. It is not yet a packaged desktop application. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
+> **Status: Phase 3 (pre-release).** A Python local server plus a browser UI, not yet a packaged desktop app. See [Known limitations](docs/KNOWN_LIMITATIONS.md).
 
-![3D landscape (synthetic demo data)](docs/images/landscape.png)
+![Explorer (synthetic folders)](docs/images/explorer-list.png)
+
+| Grid and image preview | Conflict handling | Folder size |
+|---|---|---|
+| ![Grid](docs/images/explorer-grid.png) | ![Conflict](docs/images/explorer-conflict.png) | ![Measure](docs/images/explorer-measure.png) |
 
 ## Why
 
@@ -16,6 +20,10 @@ Years of Downloads, Desktop and cloud-synced folders turn into a pile nobody wan
 
 | Feature | Status | Evidence |
 |---|---|---|
+| Explorer: tabs, tree, list and grid, breadcrumbs, sorting, filters, multi-select, favorites, recent, command palette, context menus, shortcuts, drag and drop, resizable panels | Verified on synthetic folders | `tests/test_explorer_ui.py` (headless Chromium) |
+| Copy, move, rename, new folder, Recycle Bin (confirmation), never overwrites (Skip or Keep both), progress, cancel, undo | Verified | `tests/test_server.py` |
+| Storage and duplicates: index per location, space by folder and kind, largest and oldest files, duplicate groups, re-checked removal to the Recycle Bin | Verified on synthetic folders | `tests/test_index.py`, `test_explorer_ui.py` |
+| Local server security: loopback only, session cookie, Host check, Origin and CSRF checks, approved folders only, links and junctions never followed, traversal refused | Verified | `tests/test_server.py` Security |
 | Read-only metadata scan (no file contents, symlinks and junctions not followed, OneDrive cloud-only files not downloaded) | Verified | `tests/test_pipeline.py` checks every file's bytes and mtime are unchanged |
 | Exact duplicate detection (SHA-256 of same-size candidates) | Verified | test 3 |
 | Sensitive-name detection and redaction in the app | Verified | test 4 |
@@ -28,9 +36,9 @@ Years of Downloads, Desktop and cloud-synced folders turn into a pile nobody wan
 
 ## Planned (not built)
 
-Desktop packaging, incremental indexing, full-text and semantic search, local AI classification, near-duplicate images, agentic automation with approval. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
+Storage and duplicate views inside the explorer, incremental index, content and semantic search, local AI proposals, agents with approval, Tauri desktop app. See the [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
-## Architecture (current)
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -44,13 +52,20 @@ flowchart LR
   H --> I[(movement_log.csv\nfrom/to for undo)]
 ```
 
-Details: [docs/ARCHITECTURE_CURRENT.md](docs/ARCHITECTURE_CURRENT.md).
+The explorer: `app/explorer.*` → `atlasspace/server.py` (security gate, JSON API) → `atlasspace/fs.py` (policy, operations, jobs, journal). Details and the desktop decision record: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Tech stack
 
-Python 3.12+ standard library only (scanner). Vanilla HTML/CSS/JS in one file (app), three.js r170 bundled in `app/vendor/`. No build step, no server, no database.
+Python 3.12+ standard library only (scanner and local server). Vanilla HTML/CSS/JS, no framework and no build step; three.js r170 bundled for the spatial view. Tests: `unittest`, plus Playwright for browser tests.
 
-## Quick start
+## Quick start: explorer
+
+```powershell
+python -I atlasspace/server.py --root "C:\Users\me\Documents" --root "C:\Users\me\Downloads" --open
+```
+It prints a one-time launch link (and opens it with `--open`). Only the folders given with `--root` are visible. Favorites and the undo history live in `~/.atlasspace`.
+
+## Quick start: scan and spatial snapshot
 
 ```powershell
 # 1. Scan (read-only). Keep the output folder outside the scanned roots (if inside, it is skipped).
@@ -69,13 +84,16 @@ Moving files is a separate, explicit step: see [Build and setup](docs/BUILD_AND_
 
 ```powershell
 python -I -W error -m unittest discover -s tests -v
+# optional: include the Recycle Bin test (sends one tiny temp file to the Recycle Bin)
+$env:ATLASSPACE_TEST_TRASH = "1"; python -I -m unittest discover -s tests -v
 ```
 
 ## Security and privacy
 
-- Local only. The scanner makes no network calls; the app loads only files from its own folder (enforced by a Content-Security-Policy).
+- Local only. The server listens on 127.0.0.1, checks the Host header, and needs the session from its launch link; writes also need a CSRF token. Pages load only their own files (Content-Security-Policy).
+- Only folders you pass with `--root` are reachable. Links and junctions are never followed; Windows, Program Files, credential folders (`.ssh`, `AppData`, ...) are refused.
+- Nothing is overwritten. Delete means the Windows Recycle Bin, after a confirmation. Moves and renames can be undone.
 - Scan output contains your real paths and file names. It is git-ignored; never publish it.
-- No delete operation exists. Moves never overwrite, stay on the same drive and inside the scanned roots, and are logged.
 
 See [SECURITY.md](SECURITY.md) and the [threat model](docs/SECURITY_THREAT_MODEL.md).
 
@@ -86,6 +104,8 @@ See [SECURITY.md](SECURITY.md) and the [threat model](docs/SECURITY_THREAT_MODEL
 | [PROJECT_DISCOVERY](docs/PROJECT_DISCOVERY.md) | What existed and what was kept |
 | [REPOSITORY_AUDIT](docs/REPOSITORY_AUDIT.md) | Code, quality and security findings |
 | [FEATURE_INVENTORY](docs/FEATURE_INVENTORY.md) | Every feature and its verified status |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | Layers, security model, desktop ADR-007, AI interfaces |
+| [UI_UX_DESIGN_SYSTEM](docs/UI_UX_DESIGN_SYSTEM.md) | Tokens, motion, keyboard, accessibility |
 | [FEATURE_GAP_ANALYSIS](docs/FEATURE_GAP_ANALYSIS.md) | Brief vs today, by phase |
 | [PERFORMANCE_BENCHMARKS](docs/PERFORMANCE_BENCHMARKS.md) | Measured scan and analyze times |
 | [LICENSE_REVIEW](docs/LICENSE_REVIEW.md) / [DEPENDENCY_LICENSES](docs/DEPENDENCY_LICENSES.md) / [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.md) / [SBOM](docs/sbom.cdx.json) | Licences and notices |
@@ -103,4 +123,4 @@ See [SECURITY.md](SECURITY.md) and the [threat model](docs/SECURITY_THREAT_MODEL
 
 ## License
 
-Not chosen yet (Apache-2.0 recommended, see [LICENSE_REVIEW](docs/LICENSE_REVIEW.md)). Until a license is added, all rights are reserved by the author. Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md); review: [LICENSE_REVIEW](docs/LICENSE_REVIEW.md).

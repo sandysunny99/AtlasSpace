@@ -1,9 +1,27 @@
 # Licence review
 
 ## AtlasSpace's own code
-All code in this repository was written for this project by its owner with AI assistance in December 2026. No third-party source was copied into it. The only external component is three.js (MIT), loaded at runtime.
+All code in this repository was written for this project by its owner with AI assistance in December 2026. No third-party source was copied into it.
 
-**Recommendation: Apache-2.0.** It allows commercial use, includes an explicit patent grant and is compatible with every candidate dependency marked "Adopt" below. MIT would also work; it is shorter but has no patent grant. **Not applied: needs the owner's decision.**
+**Licence: Apache-2.0, approved by the owner on 2026-12-11 and applied in Phase 3.**
+- `LICENSE` is the unmodified text from https://www.apache.org/licenses/LICENSE-2.0.txt (SHA-256 `cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30`, the published file's hash).
+- `NOTICE` names the project and the bundled three.js notice, as Apache-2.0 section 4(d) expects.
+- Ownership check: `git log --format=%an` shows only the owner's two identities (`sandysunny99` and the owner's GitHub display name on merge commits). No outside contributions.
+- Compatibility check: the only bundled third-party code is three.js r170 (MIT), which is compatible with Apache-2.0. Icons in `app/explorer.js` are drawn for this project (simple SVG paths), not copied from an icon set. Fonts are system fonts; none are bundled. No AI models or native binaries are bundled.
+
+## Phase 3 components (verified 2026-12-11)
+| Component | Use | Licence | Status |
+|---|---|---|---|
+| Python standard library (`http.server`, `ctypes`, `secrets`, `hmac`) | Local server, Recycle Bin call | PSF-2.0 (runtime, not bundled) | In use |
+| Windows `SHFileOperationW` (shell32) | Recycle Bin | Part of Windows, called at runtime | In use |
+| three.js r170 | Spatial snapshot view | MIT | Bundled (unchanged) |
+| vasturiano/3d-force-graph | Candidate for relationship graphs | MIT (GitHub licence API) | Not adopted: no rendering dependency added in Phase 3 |
+| files-community/Files | UX reference (tabs, panes, conflicts dialog) | MIT | Reference only, no code copied |
+| QiuYannnn/Local-File-Organizer | Reference for AI organisation (Phase 5) | MIT | Reference only |
+| nextlevelbuilder/ui-ux-pro-max-skill | Design guidance | MIT | Not installed (a dev tool, not a dependency) |
+| lucide-icons/lucide | Considered for icons | GitHub reports NOASSERTION (ISC per its LICENSE file, unverified here) | Not used; icons drawn in-house |
+
+No adapted upstream code exists yet, so there are no upstream commits to record.
 
 ## Checks on the brief's specific concerns (verified 2026-12-11)
 

@@ -1,11 +1,28 @@
-# Known limitations (v0.1)
+# Known limitations (after Phase 3)
 
-- Not a desktop app: you run Python scripts, then open a static page.
+## Explorer
+- Runs as a local server plus a browser tab, not yet a desktop app (Tauri planned for Phase 7, see ARCHITECTURE ADR-007). Needs Python 3.12+.
+- Files cannot be opened in their own apps from AtlasSpace yet. That needs a safe hand-off to Windows, which is deliberately not built (no endpoint runs programs).
+- Moves across drives are refused; copy, then recycle the original.
+- Recycle Bin is Windows-only; restoring is done in the Windows Recycle Bin (undo of a recycle is not offered).
+- Undo covers move, rename, copy and new folder, from the history panel. It refuses when something has changed since.
+- Previews: text (first 64 KB) and images (PNG, JPEG, GIF, WebP, BMP up to 50 MB). No PDF, Office, video or audio preview yet. SVG is never previewed (it can contain scripts).
+- Search matches file names under the current folder, stops at 300 results or 4 seconds, and says so. No content search yet.
+- Folder size stops after 4 seconds on very large trees and labels the result as a minimum.
+- Lists over 2,000 items render the first 2,000 with a "Show all" button (no virtual scrolling yet).
+- No file-system watching: the view refreshes after your own operations, on F5 and when the window regains focus.
+- Links and junctions are shown but never followed; they cannot be renamed, moved or recycled from AtlasSpace.
+- Not tested with screen readers, in Firefox or Safari, on macOS or Linux, with network drives or with paths over 260 characters.
+
+## Storage and duplicates (Phase 4)
+- The index is built on request (Re-index); it does not watch for changes. Results say when they were indexed.
+- Exact duplicates only. Empty files, online-only files and files with sensitive names are never compared.
+- Duplicates are found within one location, not across locations.
+- The panel shows the 200 groups that free the most space.
+
+## Scanner and snapshot view
 - Classification uses file and folder names only; accuracy has not been measured.
 - Exact duplicates only (SHA-256); no similar images or documents.
 - 3D needs WebGL; without it, the 2D views still work.
-- The app shows at most 24,000 files and 28 children per folder level (the rest are grouped).
-- `analyze_universe.py` reads an optional `pending_manifest.csv` (pending curated moves); the old name `batch2_manifest.csv` is still read.
-- No input validation on CLI arguments (missing arguments raise a Python error).
-- Windows-first; macOS/Linux untested.
-- Single 160 KB HTML file: hard to maintain and test in parts.
+- The snapshot app shows at most 24,000 files and 28 children per folder level.
+- Single 160 KB HTML file for the snapshot app: hard to maintain in parts.
