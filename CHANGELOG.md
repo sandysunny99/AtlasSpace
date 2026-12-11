@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Phase 2 stabilization (branch `claude/atlasspace-v2-spatial-intelligence`)
+- Mover resolves links and junctions before the authorized-root check (AS-06), and `--undo` reverses logged moves (AS-07).
+- Duplicate hashing runs on 8 threads: 10k-file analyze 163 s → 10 s (AS-15).
+- three.js r170 bundled in `app/vendor/` (npm sha512 checked) and a Content-Security-Policy (AS-04, AS-05).
+- Hostile-file-name browser test; fixed a frame-loop crash after WebGL context loss.
+- argparse with clear errors, files closed with `with`, `pending_manifest.csv` (AS-08..10).
+- CI: tests, ruff, gitleaks (AS-13).
+
 ## Unreleased — Phase 1 audit (branch `claude/atlasspace-v2-spatial-intelligence`)
 - Audit with finding IDs AS-01…AS-15; AS-06 (junction escape in the mover) reproduced.
 - Licence review from licence files, third-party notices, dependency list, CycloneDX SBOM.

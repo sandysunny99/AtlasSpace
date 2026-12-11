@@ -15,7 +15,7 @@ flowchart TB
     M -->|os.rename, same drive, no overwrite| R
     M --> L[(movement_log.csv)]
   end
-  CDN[jsDelivr: three.js r170] --> W
+  CDN[app/vendor: three.js r170] --> W
 ```
 
 | Concern | Actual implementation |

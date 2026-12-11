@@ -11,7 +11,7 @@ Assets: the user's files; the index (paths and names are personal data); the mov
 | Cloud files downloaded by accident | Recall attributes skipped for hashing | Same in native core |
 | Publishing personal data | Output git-ignored; repo scanned before push | CI secret scan (gitleaks) |
 | XSS from hostile file names in app | Strings escaped with `esc()` | Test with hostile names; CSP |
-| Compromised CDN | three.js from jsDelivr without integrity | Vendor pinned copy or SRI |
+| Compromised CDN | Fixed: three.js bundled from the npm tarball (sha512 checked); CSP allows self only | – |
 | Prompt injection via file names/contents | No model in use | Treat as data; validate model output against index; deterministic policy |
 | Model-generated unsafe paths | n/a | Policy engine rejects anything not in index/roots |
 

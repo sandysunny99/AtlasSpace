@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AtlasSpace — Intelligent Spatial File Management</title>
 <meta name="claude:search" content="A private, read-only snapshot of one laptop's files as a technical research workstation: a radial classification map of categories and folders, a structured folder topology, file explorer, knowledge and project views, storage treemap and sunburst, relationship matrix, organization review, duplicates and timeline. Charcoal surfaces, one orange accent, monospaced labels. Similar to an asset intelligence console or disk analyzer.">
@@ -398,7 +399,7 @@ function renderAtlas(){
 
 /* ---------- 3D engine: one three.js renderer (r170, pinned, jsdelivr) shared by the 3D models ----------
    Rendering is on demand: a frame is drawn only while the camera or a transition moves. */
-const THREE_URL='https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js';
+const THREE_URL='./vendor/three.module.min.js';  // three.js r170 (MIT), bundled so 3D works offline
 let T=null,TERR='',TLOAD=null,MT=0,LK3='',FOCUS3=false,VOPEN=false;
 const CAMD={landscape:{th:Math.PI/4,ph:.955,ortho:true},storage:{th:-Math.PI/2,ph:.03,ortho:true},layers:{th:Math.PI/4,ph:1.18,ortho:true},network:{th:.7,ph:1.1,ortho:false}};let CAMO={...CAMD};
 const orient3=kind=>{const o=T.fitted&&T.lastKind===kind?undefined:CAMO[kind];T.lastKind=kind;return o};
@@ -423,7 +424,7 @@ function ensureGL(){
   const eg=new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1));
   const selBox=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0xE89A62}));selBox.visible=false;scene.add(selBox);
   const hovBox=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0xE7E8EA,transparent:true,opacity:.75}));hovBox.visible=false;scene.add(hovBox);
-  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();TERR='the graphics context was lost';T=null;rerender()});
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();TERR='the graphics context was lost';if(T?.raf)cancelAnimationFrame(T.raf);T=null;rerender()});
   T={THREE,renderer,canvas,scene,grid,persp,ortho,camera:ortho,group,selBox,hovBox,ray:new THREE.Raycaster(),cam:{t:[0,0,0],th:Math.PI/4,ph:.955,d:200,half:60,ortho:true},
    anims:new Set(),camAnim:null,raf:0,host:null,P:null,w:1,h:1,moved:false,rev:THREE.REVISION,frames:0,drag:false};
   bind3d();return T}catch(e){TERR=e.message||String(e);return null}})());
@@ -457,7 +458,7 @@ function animCam(g,dur){const s={...T.cam,t:[...T.cam.t]};T.cam.ortho=g.ortho??T
  T.camAnim={t0:performance.now(),dur,fn:k=>{const e=ease(k),c=T.cam;c.t=s.t.map((v,i)=>v+(g.t[i]-v)*e);c.th=s.th+dth*e;c.ph=s.ph+(g.ph-s.ph)*e;c.d=s.d+(g.d-s.d)*e;c.half=s.half+(g.half-s.half)*e}};kick()}
 function camAria(){const g=T?.goal;if(g)document.querySelectorAll('[data-cam]').forEach(b=>{const k=b.dataset.cam;b.setAttribute('aria-pressed',k==='persp'?!g.ortho:k==='top'?g.ortho&&g.ph<=.3:g.ortho&&g.ph>.3)})}
 function kick(){if(T&&!T.raf)T.raf=requestAnimationFrame(frame3d)}
-function frame3d(now){T.raf=0;if(!T.host?.isConnected)return;let more=false;
+function frame3d(now){if(!T)return;T.raf=0;if(!T.host?.isConnected)return;let more=false;
  if(T.camAnim){const k=Math.min(1,(now-T.camAnim.t0)/T.camAnim.dur);T.camAnim.fn(k);if(k<1)more=true;else T.camAnim=null}
  for(const a of T.anims){const k=Math.min(1,(now-a.t0)/a.dur);a.fn(k);if(k<1)more=true;else T.anims.delete(a)}
  if(T.P?.spin&&!T.drag&&motionOn()){T.cam.th+=.0016;more=true}
